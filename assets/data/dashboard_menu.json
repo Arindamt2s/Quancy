@@ -53,11 +53,28 @@
       "id": 3,
       "title": "Nursing Inspection",
       "icon": "nursing",
-      "categories": [],
-      "subCategories": [
-        { "id": 1, "title": "New", "icon": "new" },
-        { "id": 2, "title": "Incomplete", "icon": "incomplete" }
-      ]
+      "categories": [
+        {
+          "id": 1,
+          "title": "Body Art Nursing",
+          "icon": "ink_pen",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Camp",
+          "icon": "camp",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+            { "id": 3, "title": "Schedule", "icon": "schedule" }
+          ]
+        }
+      ],
+      "subCategories": []
     },
     {
       "id": 4,
@@ -66,18 +83,110 @@
       "categories": [],
       "subCategories": [
         { "id": 1, "title": "New", "icon": "new" },
-        { "id": 2, "title": "Incomplete", "icon": "incomplete" }
+        { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+        { "id": 3, "title": "Schedule", "icon": "schedule" }
       ]
     },
     {
-      "id": 5,
-      "title": "Complaint Inspection",
-      "icon": "complaint",
-      "categories": [],
-      "subCategories": [
-        { "id": 1, "title": "New", "icon": "new" },
-        { "id": 2, "title": "Incomplete", "icon": "incomplete" }
-      ]
+      "id": 6,
+      "title": "Building Inspection",
+      "icon": "building",
+      "categories": [
+        {
+          "id": 1,
+          "title": "Body Art Management",
+          "icon": "ink_pen",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+            { "id": 3, "title": "Schedule", "icon": "schedule" }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Hotel",
+          "icon": "hotel",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+            { "id": 3, "title": "Schedule", "icon": "schedule" }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Vacancy",
+          "icon": "vacancy",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+            { "id": 3, "title": "Schedule", "icon": "schedule" }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Housing Management",
+          "icon": "housing",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+            { "id": 3, "title": "Schedule", "icon": "schedule" }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "Rodent",
+          "icon": "rodent",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+            { "id": 3, "title": "Schedule", "icon": "schedule" }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "Rooming",
+          "icon": "rooming",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+            { "id": 3, "title": "Schedule", "icon": "schedule" }
+          ]
+        },
+        {
+          "id": 7,
+          "title": "Short Term Rental",
+          "icon": "short_term_rental",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+            { "id": 3, "title": "Schedule", "icon": "schedule" }
+          ]
+        },
+        {
+          "id": 8,
+          "title": "Tanning",
+          "icon": "tanning",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" },
+            { "id": 3, "title": "Schedule", "icon": "schedule" }
+          ]
+        },
+        {
+          "id": 9,
+          "title": "Ice Rink",
+          "icon": "ice_rink",
+          "subCategories": [
+            { "id": 1, "title": "New", "icon": "new" },
+            { "id": 2, "title": "Incomplete", "icon": "incomplete" }
+          
+          ]
+        }
+      ],
+      "subCategories": []
     }
+    
+    
+    
   ]
 }

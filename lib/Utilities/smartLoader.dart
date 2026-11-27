@@ -61,9 +61,13 @@ class _SmartSyncLoaderState extends State<SmartSyncLoader>
 
   bool _expanded = false;
 
+  /// Scroll controller for the task list (scrolls when rows don't fit).
+  final ScrollController _listScroll = ScrollController();
+
   @override
   void dispose() {
     _spin.dispose();
+    _listScroll.dispose();
     super.dispose();
   }
 
@@ -152,7 +156,8 @@ class _SmartSyncLoaderState extends State<SmartSyncLoader>
                   const SizedBox(height: 18),
                   _progressBar(height: 8),
                   const SizedBox(height: 16),
-                  ...widget.tasks.map(_taskRow),
+                  // ✅ Scrolls instead of overflowing
+                  _taskList(),
                   if (!widget.isRunning) ...[
                     const SizedBox(height: 14),
                     _actions(),
@@ -171,7 +176,12 @@ class _SmartSyncLoaderState extends State<SmartSyncLoader>
       left: 16,
       right: 16,
       top: 8,
-      child: Material(
+      // ✅ Limit the height so the expanded list scrolls inside the card
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.6,
+        ),
+        child: Material(
         color: Colors.white,
         elevation: 6,
         shadowColor: Colors.black26,
@@ -243,12 +253,32 @@ class _SmartSyncLoaderState extends State<SmartSyncLoader>
                   ),
                   if (_expanded) ...[
                     const SizedBox(height: 10),
-                    ...widget.tasks.map(_taskRow),
+                    // ✅ Scrolls instead of overflowing
+                    _taskList(),
                   ],
                 ],
               ),
             ),
           ),
+        ),
+      ),
+      ),
+    );
+  }
+
+  /// Task rows in a scrollable list. Inside a Column with
+  /// mainAxisSize.min it takes only the space it needs, and scrolls
+  /// when the rows are taller than the space left in the card.
+  Widget _taskList() {
+    return Flexible(
+      child: Scrollbar(
+        controller: _listScroll,
+        child: ListView.builder(
+          controller: _listScroll,
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          itemCount: widget.tasks.length,
+          itemBuilder: (_, i) => _taskRow(widget.tasks[i]),
         ),
       ),
     );

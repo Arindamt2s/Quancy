@@ -20,7 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _isPasswordVisible = false;
   String kAppVersion = '1.0.0';
-  String kAppDate = '10/31/2026';
+  String kAppDate = '11/18/2026';
 
   @override
   void dispose() {

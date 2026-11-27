@@ -237,6 +237,14 @@ class _FoodMobileDetailsScreenState extends State<FoodMobileDetailsScreen> {
   final MobileFoodAnswerRepository _answerRepo = MobileFoodAnswerRepository();
 
   // ---- Voice (AI Guide) ----
+
+  /// AI Guide is blocked on this screen: no "AI Guide" button, no panel,
+  /// no microphone. Set to false to turn it back on.
+  static const bool _kBlockAIGuide = true;
+
+  /// AI Guide shown on this screen.
+  bool get _voiceOn => !_kBlockAIGuide && widget.enableVoice;
+
   final VoiceAssistantViewModel _voiceVM = VoiceAssistantViewModel();
 
   /// itemId → key, so voice can scroll to the item card
@@ -460,7 +468,7 @@ class _FoodMobileDetailsScreenState extends State<FoodMobileDetailsScreen> {
     if (mounted) setState(() => _isLoading = false);
 
     // AI Guide on this screen: "question 4 OUT with R" …
-    if (widget.enableVoice && !widget.autoSubmit && mounted) {
+    if (_voiceOn && !widget.autoSubmit && mounted) {
       _voiceVM.onCommand = _handleVoiceCommand;
       try {
         await _voiceVM.init();
@@ -941,7 +949,7 @@ class _FoodMobileDetailsScreenState extends State<FoodMobileDetailsScreen> {
       child: Scaffold(
         backgroundColor: _kBackground,
         appBar: _buildAppBar(),
-        floatingActionButton: (_isLoading || !widget.enableVoice)
+        floatingActionButton: (_isLoading || !_voiceOn)
             ? null
             : ListenableBuilder(
                 listenable: _voiceVM,
@@ -971,7 +979,7 @@ class _FoodMobileDetailsScreenState extends State<FoodMobileDetailsScreen> {
                       ),
                     ],
                   ),
-                  if (widget.enableVoice)
+                  if (_voiceOn)
                     ListenableBuilder(
                       listenable: _voiceVM,
                       builder: (context, _) => _voiceVM.isPanelOpen
@@ -2175,7 +2183,7 @@ class _FoodMobileDetailsScreenState extends State<FoodMobileDetailsScreen> {
       key: PageStorageKey('parts_$_sectionIndex'),
       controller: _itemsScrollCtrl,
       // extra bottom space so the AI Guide button doesn't cover the last item
-      padding: EdgeInsets.fromLTRB(12, 12, 12, widget.enableVoice ? 96 : 24),
+      padding: EdgeInsets.fromLTRB(12, 12, 12, _voiceOn ? 96 : 24),
       itemCount: parts.length,
       itemBuilder: (context, i) {
         final p = parts[i];

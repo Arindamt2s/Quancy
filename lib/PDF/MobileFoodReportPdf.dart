@@ -831,14 +831,18 @@ class MobileFoodReportPdf {
 
   // ---------------- Violation comments ----------------
 
+    // ---------------- Violation comments ----------------
+
+  /// Items the inspector wrote a comment for (any result), in checklist
+  /// order, two per row: "Item 8" + the comment.
   static pw.Widget _violationComments(MobileFoodReportData d) {
-    // OUT items, in checklist order
-    final list = <List<String>>[];
+    final list = <List<String>>[]; // [item no, comment]
     for (final s in d.checklist) {
       for (final p in s.parts) {
         for (final i in p.items) {
-          final a = d.answers[i.id];
-          if (a?.result == 'OUT') list.add([_s(i.name), a!.comment.trim()]);
+          final comment = d.answers[i.id]?.comment.trim() ?? '';
+          if (comment.isEmpty) continue;
+          list.add([_s(i.serialNumber).trim(), comment]);
         }
       }
     }
@@ -847,13 +851,17 @@ class MobileFoodReportPdf {
           padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: v == null
               ? pw.SizedBox()
-              : pw.Column(children: [
-                  pw.Text(v[0],
-                      style: _text(), textAlign: pw.TextAlign.center),
-                  pw.SizedBox(height: 8),
-                  pw.Text(v[1],
-                      style: _text(), textAlign: pw.TextAlign.center),
-                ]),
+              : pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      v[0].isEmpty ? 'Item' : 'Item ${v[0]}',
+                      style: _text(bold: true),
+                    ),
+                    pw.SizedBox(height: 4),
+                    pw.Text(v[1], style: _text()),
+                  ],
+                ),
         );
 
     return pw.Container(
@@ -867,6 +875,10 @@ class MobileFoodReportPdf {
               verticalInside: _side,
               horizontalInside: _side,
             ),
+            columnWidths: const {
+              0: pw.FlexColumnWidth(),
+              1: pw.FlexColumnWidth(),
+            },
             children: [
               for (var i = 0; i < list.length; i += 2)
                 pw.TableRow(children: [

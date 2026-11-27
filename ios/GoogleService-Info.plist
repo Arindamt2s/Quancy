@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.inspect2go.quency</string>
+	<string>com.i2g.QuincyTest</string>
 	<key>PROJECT_ID</key>
 	<string>quincy-a4bc9</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,8 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:196634780892:ios:d6f45698dbd97cab984019</string>
+	<string>1:196634780892:ios:276a98ecfccd4458984019</string>
+	<key>DATABASE_URL</key>
+	<string>https://quincy-a4bc9-default-rtdb.firebaseio.com</string>
 </dict>
 </plist>
