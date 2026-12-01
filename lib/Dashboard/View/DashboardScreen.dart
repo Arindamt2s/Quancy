@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:quincy/Inspections/IceRink/View/IceRinkDetailsScreen.dart';
+import 'package:quincy/Inspections/IceRink/ViewModel/IceRinkInspectionFormViewModel.dart';
 import 'package:quincy/Push/FcmService.dart';
 import 'package:quincy/AI/AIBrain.dart';
 
@@ -117,6 +119,48 @@ import 'package:quincy/Inspections/Housing/ViewModel/HousingChecklistViewModel.d
 import 'package:quincy/Inspections/Housing/ViewModel/HousingInspectionFormViewModel.dart';
 import 'package:quincy/Inspections/Housing/ViewModel/HousingPermitViewModel.dart';
 
+import 'package:quincy/Inspections/Rooming/Model/RoomingPermitModel.dart';
+import 'package:quincy/Inspections/Rooming/Schedule/View/RoomingInspectionScheduleScreen.dart';
+import 'package:quincy/Inspections/Rooming/Schedule/ViewModel/RoomingInspectionScheduleViewModel.dart';
+import 'package:quincy/Inspections/Rooming/View/RoomingDetailsScreen.dart';
+import 'package:quincy/Inspections/Rooming/View/RoomingIncompleteListScreen.dart';
+import 'package:quincy/Inspections/Rooming/View/RoomingPermitListScreen.dart';
+import 'package:quincy/Inspections/Rooming/ViewModel/RoomingChecklistViewModel.dart';
+import 'package:quincy/Inspections/Rooming/ViewModel/RoomingInspectionFormViewModel.dart';
+import 'package:quincy/Inspections/Rooming/ViewModel/RoomingPermitViewModel.dart';
+
+import 'package:quincy/Inspections/ShortTermRental/Model/ShortTermRentalPermitModel.dart';
+import 'package:quincy/Inspections/ShortTermRental/Schedule/View/ShortTermRentalInspectionScheduleScreen.dart';
+import 'package:quincy/Inspections/ShortTermRental/Schedule/ViewModel/ShortTermRentalInspectionScheduleViewModel.dart';
+import 'package:quincy/Inspections/ShortTermRental/View/ShortTermRentalDetailsScreen.dart';
+import 'package:quincy/Inspections/ShortTermRental/View/ShortTermRentalIncompleteListScreen.dart';
+import 'package:quincy/Inspections/ShortTermRental/View/ShortTermRentalPermitListScreen.dart';
+import 'package:quincy/Inspections/ShortTermRental/ViewModel/ShortTermRentalChecklistViewModel.dart';
+import 'package:quincy/Inspections/ShortTermRental/ViewModel/ShortTermRentalInspectionFormViewModel.dart';
+import 'package:quincy/Inspections/ShortTermRental/ViewModel/ShortTermRentalPermitViewModel.dart';
+import 'package:quincy/Inspections/Tanning/Model/TanningPermitModel.dart';
+import 'package:quincy/Inspections/Tanning/Schedule/View/TanningInspectionScheduleScreen.dart';
+import 'package:quincy/Inspections/Tanning/Schedule/ViewModel/TanningInspectionScheduleViewModel.dart';
+import 'package:quincy/Inspections/Tanning/View/TanningDetailsScreen.dart';
+import 'package:quincy/Inspections/Tanning/View/TanningIncompleteListScreen.dart';
+import 'package:quincy/Inspections/Tanning/View/TanningPermitListScreen.dart';
+import 'package:quincy/Inspections/Tanning/ViewModel/TanningChecklistViewModel.dart';
+import 'package:quincy/Inspections/Tanning/ViewModel/TanningInspectionFormViewModel.dart';
+import 'package:quincy/Inspections/Tanning/ViewModel/TanningPermitViewModel.dart';
+import 'package:quincy/Inspections/IceRink/Model/IceRinkPermitModel.dart';
+
+import 'package:quincy/Inspections/IceRink/View/IceRinkIncompleteListScreen.dart';
+import 'package:quincy/Inspections/IceRink/View/IceRinkPermitListScreen.dart';
+import 'package:quincy/Inspections/IceRink/ViewModel/IceRinkChecklistViewModel.dart';
+
+import 'package:quincy/Inspections/IceRink/ViewModel/IceRinkPermitViewModel.dart';
+
+import 'package:quincy/Inspections/Rodent/View/RodentDetailsScreen.dart';
+import 'package:quincy/Inspections/Rodent/View/RodentIncompleteListScreen.dart';
+import 'package:quincy/Inspections/Rodent/View/RodentInspectionScheduleScreen.dart';
+import 'package:quincy/Inspections/Rodent/ViewModel/RodentDataViewModel.dart';
+
+import 'package:quincy/InspectionPurpose/ViewModel/InspectionPurposeViewModel.dart';
 import 'package:quincy/Inspector/ViewModel/InspectorViewModel.dart';
 import 'package:quincy/Login/View/login.dart';
 import 'package:quincy/Login/ViewModel/LoginViewModel.dart';
@@ -140,6 +184,11 @@ const Map<String, IconData> _iconMap = {
   'hotel': Icons.hotel_outlined,
   'vacancy': Icons.apartment_outlined,
   'housing': Icons.house_outlined,
+  'rooming': Icons.night_shelter_outlined,
+  'short_term_rental': Icons.holiday_village_outlined,
+  'tanning': Icons.wb_sunny_outlined,
+  'ice_rink': Icons.ice_skating_outlined,
+  'rodent': Icons.pest_control_rodent_outlined,
 };
 
 IconData _icon(String key) => _iconMap[key] ?? Icons.folder_outlined;
@@ -153,7 +202,11 @@ const Set<String> _businessStopWords = {
   'tobacco', 'pool', 'pools', 'swimming', 'camp', 'camps', 'nursing',
   'body', 'art', 'tattoo', 'tattoos', 'piercing',
   'hotel', 'hotels', 'motel', 'motels', 'lodging',
-  'vacancy', 'vacancies', 'housing',
+  'vacancy', 'vacancies', 'housing', 'rooming', 'roomings',
+  'short', 'term', 'rental', 'rentals', 'str',
+  'tanning', 'salon', 'salons',
+  'ice', 'rink', 'rinks', 'skating',
+  'rodent', 'rodents', 'rat', 'rats', 'mouse', 'mice', 'pest', 'pests',
   'management',
 };
 
@@ -168,6 +221,10 @@ enum _ScheduleKind {
   hotel,
   vacancy,
   housing,
+  rooming,
+  shortTermRental,
+  tanning,
+  rodent,
 }
 
 class DashboardScreen extends StatefulWidget {
@@ -241,6 +298,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   /// Housing permits – voice address / owner matching.
   List<HousingPermitModel> get _housingPermits => _housingPermitVM.allPermits;
+
+  /// Rooming permits – voice establishment / address matching.
+  List<RoomingPermitModel> get _roomingPermits => _roomingPermitVM.allPermits;
+
+  /// Short Term Rental permits – voice address / owner matching.
+  List<ShortTermRentalPermitModel> get _strPermits => _strPermitVM.allPermits;
+
+  /// Tanning permits – voice establishment / owner matching.
+  List<TanningPermitModel> get _tanningPermits =>
+      _tanningPermitVM.allPermits;
+
+  /// Ice Rink permits – voice rink name / owner matching.
+  List<IceRinkPermitModel> get _iceRinkPermits =>
+      _iceRinkPermitVM.allPermits;
 
   /// "Open schedules" asked "Food or Mobile Food?" → next answer picks one.
   bool _awaitingScheduleChoice = false;
@@ -332,6 +403,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _ownHousingPermitVM?.dispose();
     _ownHousingChecklistVM?.dispose();
     _ownHousingScheduleVM?.dispose();
+    _ownRoomingPermitVM?.dispose();
+    _ownRoomingChecklistVM?.dispose();
+    _ownRoomingScheduleVM?.dispose();
+    _ownStrPermitVM?.dispose();
+    _ownStrChecklistVM?.dispose();
+    _ownStrScheduleVM?.dispose();
+    _ownTanningPermitVM?.dispose();
+    _ownTanningChecklistVM?.dispose();
+    _ownTanningScheduleVM?.dispose();
+    _ownIceRinkPermitVM?.dispose();
+    _ownIceRinkChecklistVM?.dispose();
+    _ownRodentDataVM?.dispose();
+    _ownPurposeVM?.dispose();
     _opTypesVM.dispose();
     _voiceVM.dispose();
     super.dispose();
@@ -407,6 +491,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
   HousingPermitViewModel? _ownHousingPermitVM;
   HousingChecklistViewModel? _ownHousingChecklistVM;
   HousingInspectionScheduleViewModel? _ownHousingScheduleVM;
+
+  /// Used only if the Rooming ViewModels are not registered in main.dart.
+  RoomingPermitViewModel? _ownRoomingPermitVM;
+  RoomingChecklistViewModel? _ownRoomingChecklistVM;
+  RoomingInspectionScheduleViewModel? _ownRoomingScheduleVM;
+
+  /// Used only if the Short Term Rental ViewModels are not registered in
+  /// main.dart.
+  ShortTermRentalPermitViewModel? _ownStrPermitVM;
+  ShortTermRentalChecklistViewModel? _ownStrChecklistVM;
+  ShortTermRentalInspectionScheduleViewModel? _ownStrScheduleVM;
+
+  /// Used only if the Tanning ViewModels are not registered in main.dart.
+  TanningPermitViewModel? _ownTanningPermitVM;
+  TanningChecklistViewModel? _ownTanningChecklistVM;
+  TanningInspectionScheduleViewModel? _ownTanningScheduleVM;
+
+  /// Used only if the Ice Rink ViewModels are not registered in main.dart.
+  IceRinkPermitViewModel? _ownIceRinkPermitVM;
+  IceRinkChecklistViewModel? _ownIceRinkChecklistVM;
+
+  /// Used only if RodentDataViewModel is not registered in main.dart.
+  RodentDataViewModel? _ownRodentDataVM;
+
+  /// Used only if InspectionPurposeViewModel is not registered in main.dart.
+  InspectionPurposeViewModel? _ownPurposeVM;
+
+  /// <type>/inspection-purpose (15 APIs) → inspection_purposes table.
+  InspectionPurposeViewModel get _purposeVM {
+    try {
+      return Provider.of<InspectionPurposeViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      return _ownPurposeVM ??= InspectionPurposeViewModel();
+    }
+  }
 
   /// operation-types API → mobile_food_operation_types table
   final MobileFoodOperationTypeViewModel _opTypesVM =
@@ -716,6 +835,127 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  /// rooming/get-permit-list-by-pagination → rooming_permits table.
+  RoomingPermitViewModel get _roomingPermitVM {
+    try {
+      return Provider.of<RoomingPermitViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      return _ownRoomingPermitVM ??= RoomingPermitViewModel();
+    }
+  }
+
+  /// rooming/section-list + rooming/items-list
+  /// → rooming_sections / rooming_items.
+  RoomingChecklistViewModel get _roomingChecklistVM {
+    try {
+      return Provider.of<RoomingChecklistViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      return _ownRoomingChecklistVM ??= RoomingChecklistViewModel();
+    }
+  }
+
+  /// rooming/get-inspection-shedules-by-pagination
+  /// → rooming_inspection_schedules table.
+  RoomingInspectionScheduleViewModel get _roomingScheduleVM {
+    try {
+      return Provider.of<RoomingInspectionScheduleViewModel>(context,
+          listen: false);
+    } on ProviderNotFoundException {
+      return _ownRoomingScheduleVM ??= RoomingInspectionScheduleViewModel();
+    }
+  }
+
+  /// short-term-rental/get-permit-list-by-pagination
+  /// → short_term_rental_permits table.
+  ShortTermRentalPermitViewModel get _strPermitVM {
+    try {
+      return Provider.of<ShortTermRentalPermitViewModel>(context,
+          listen: false);
+    } on ProviderNotFoundException {
+      return _ownStrPermitVM ??= ShortTermRentalPermitViewModel();
+    }
+  }
+
+  /// short-term-rental/sections-list + short-term-rental/items-list
+  /// → short_term_rental_sections / short_term_rental_items.
+  ShortTermRentalChecklistViewModel get _strChecklistVM {
+    try {
+      return Provider.of<ShortTermRentalChecklistViewModel>(context,
+          listen: false);
+    } on ProviderNotFoundException {
+      return _ownStrChecklistVM ??= ShortTermRentalChecklistViewModel();
+    }
+  }
+
+  /// short-term-rental/get-inspection-shedules-by-pagination
+  /// → short_term_rental_inspection_schedules table.
+  ShortTermRentalInspectionScheduleViewModel get _strScheduleVM {
+    try {
+      return Provider.of<ShortTermRentalInspectionScheduleViewModel>(context,
+          listen: false);
+    } on ProviderNotFoundException {
+      return _ownStrScheduleVM ??= ShortTermRentalInspectionScheduleViewModel();
+    }
+  }
+
+  /// tanning/get-permit-list-by-pagination → tanning_permits table.
+  TanningPermitViewModel get _tanningPermitVM {
+    try {
+      return Provider.of<TanningPermitViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      return _ownTanningPermitVM ??= TanningPermitViewModel();
+    }
+  }
+
+  /// tanning/items-list → tanning_items (no sections).
+  TanningChecklistViewModel get _tanningChecklistVM {
+    try {
+      return Provider.of<TanningChecklistViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      return _ownTanningChecklistVM ??= TanningChecklistViewModel();
+    }
+  }
+
+  /// tanning/get-inspection-shedules-by-pagination
+  /// → tanning_inspection_schedules table.
+  TanningInspectionScheduleViewModel get _tanningScheduleVM {
+    try {
+      return Provider.of<TanningInspectionScheduleViewModel>(context,
+          listen: false);
+    } on ProviderNotFoundException {
+      return _ownTanningScheduleVM ??= TanningInspectionScheduleViewModel();
+    }
+  }
+
+  /// ice-rink/get-permit-list-by-pagination → ice_rink_permits table.
+  IceRinkPermitViewModel get _iceRinkPermitVM {
+    try {
+      return Provider.of<IceRinkPermitViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      return _ownIceRinkPermitVM ??= IceRinkPermitViewModel();
+    }
+  }
+
+  /// ice-rink/sections-list + ice-rink/items-list
+  /// → ice_rink_sections / ice_rink_items.
+  IceRinkChecklistViewModel get _iceRinkChecklistVM {
+    try {
+      return Provider.of<IceRinkChecklistViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      return _ownIceRinkChecklistVM ??= IceRinkChecklistViewModel();
+    }
+  }
+
+  /// rodent/get-complaint-list-by-pagination + rodent/schedule-list
+  /// + rodent/sections-list + rodent/items-list → rodent tables.
+  RodentDataViewModel get _rodentDataVM {
+    try {
+      return Provider.of<RodentDataViewModel>(context, listen: false);
+    } on ProviderNotFoundException {
+      return _ownRodentDataVM ??= RodentDataViewModel();
+    }
+  }
+
   /// Reloads the saved pool permits (for voice business names).
   Future<void> _reloadPoolPermits() async {
     try {
@@ -848,6 +1088,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final housingPermitVM = _housingPermitVM;
     final housingChecklistVM = _housingChecklistVM;
     final housingScheduleVM = _housingScheduleVM;
+    final rodentDataVM = _rodentDataVM;
+    final roomingPermitVM = _roomingPermitVM;
+    final roomingChecklistVM = _roomingChecklistVM;
+    final roomingScheduleVM = _roomingScheduleVM;
+    final strPermitVM = _strPermitVM;
+    final strChecklistVM = _strChecklistVM;
+    final strScheduleVM = _strScheduleVM;
+    final tanningPermitVM = _tanningPermitVM;
+    final tanningChecklistVM = _tanningChecklistVM;
+    final tanningScheduleVM = _tanningScheduleVM;
+    final iceRinkPermitVM = _iceRinkPermitVM;
+    final iceRinkChecklistVM = _iceRinkChecklistVM;
+    final purposeVM = _purposeVM;
     await Future.wait([
       permitVM.loadLocalPermits(),
       checklistVM.loadLocal(),
@@ -884,6 +1137,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
       housingPermitVM.loadFromDb(),
       housingChecklistVM.loadLocal(),
       housingScheduleVM.loadFromDb(),
+      rodentDataVM.loadLocal(),
+      roomingPermitVM.loadFromDb(),
+      roomingChecklistVM.loadLocal(),
+      roomingScheduleVM.loadFromDb(),
+      strPermitVM.loadFromDb(),
+      strChecklistVM.loadLocal(),
+      strScheduleVM.loadFromDb(),
+      tanningPermitVM.loadFromDb(),
+      tanningChecklistVM.loadLocal(),
+      tanningScheduleVM.loadFromDb(),
+      iceRinkPermitVM.loadFromDb(),
+      iceRinkChecklistVM.loadLocal(),
+      purposeVM.loadFromDb(), // Purpose of Inspection lists
     ]);
     if (!mounted) return;
     // Schedules, food / temp food permits and their checklists are NOT part of the
@@ -928,6 +1194,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final housingPermitVM = _housingPermitVM;
     final housingChecklistVM = _housingChecklistVM;
     final housingScheduleVM = _housingScheduleVM;
+    final rodentDataVM = _rodentDataVM;
+    final roomingPermitVM = _roomingPermitVM;
+    final roomingChecklistVM = _roomingChecklistVM;
+    final roomingScheduleVM = _roomingScheduleVM;
+    final strPermitVM = _strPermitVM;
+    final strChecklistVM = _strChecklistVM;
+    final strScheduleVM = _strScheduleVM;
+    final tanningPermitVM = _tanningPermitVM;
+    final tanningChecklistVM = _tanningChecklistVM;
+    final tanningScheduleVM = _tanningScheduleVM;
+    final iceRinkPermitVM = _iceRinkPermitVM;
+    final iceRinkChecklistVM = _iceRinkChecklistVM;
+    final purposeVM = _purposeVM;
 
     setState(() {
       _syncStarted = true;
@@ -967,6 +1246,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
       housingPermitVM.refresh(), // housing/get-permit-list-by-pagination
       housingChecklistVM.sync(), // housing/sections-list + items-list → DB
       housingScheduleVM.refresh(), // housing schedules (paged)
+      roomingPermitVM.refresh(), // rooming/get-permit-list-by-pagination
+      roomingChecklistVM.sync(), // rooming/section-list + items-list → DB
+      roomingScheduleVM.refresh(), // rooming schedules (paged)
+      strPermitVM.refresh(), // short-term-rental/get-permit-list-by-pagination
+      strChecklistVM.sync(), // short-term-rental/sections-list + items-list
+      strScheduleVM.refresh(), // short term rental schedules (paged)
+      tanningPermitVM.refresh(), // tanning/get-permit-list-by-pagination
+      tanningChecklistVM.sync(), // tanning/items-list
+      tanningScheduleVM.refresh(), // tanning schedules (paged)
+      iceRinkPermitVM.refresh(), // ice-rink/get-permit-list-by-pagination
+      iceRinkChecklistVM.sync(), // ice-rink/sections-list + items-list
+      // rodent complaints + schedules + sections + items → DB
+      rodentDataVM.sync(),
+      // <type>/inspection-purpose ×15 → inspection_purposes table
+      purposeVM.sync(),
     ]);
     if (!mounted) return;
 
@@ -986,6 +1280,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       hotelScheduleVM.loadFromDb(), // joins the hotel names / permit numbers
       vacancyScheduleVM.loadFromDb(), // joins the vacancy addresses / permits
       housingScheduleVM.loadFromDb(), // joins the housing addresses / permits
+      roomingScheduleVM.loadFromDb(), // joins the rooming names / permits
+      strScheduleVM.loadFromDb(), // joins the rental addresses / permits
+      tanningScheduleVM.loadFromDb(), // joins the establishment names
     ]);
     if (!mounted) return;
 
@@ -1128,6 +1425,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
       isLoading: housingChecklistVM.isLoading,
       error: housingChecklistVM.error,
       hasData: housingChecklistVM.hasData,
+    );
+    final roomingPermitVM = _roomingPermitVM;
+    final roomingChecklistVM = _roomingChecklistVM;
+    final roomingScheduleVM = _roomingScheduleVM;
+    final strPermitVM = _strPermitVM;
+    final strChecklistVM = _strChecklistVM;
+    final strScheduleVM = _strScheduleVM;
+    final tanningPermitVM = _tanningPermitVM;
+    final tanningChecklistVM = _tanningChecklistVM;
+    final tanningScheduleVM = _tanningScheduleVM;
+    final iceRinkPermitVM = _iceRinkPermitVM;
+    final iceRinkChecklistVM = _iceRinkChecklistVM;
+    final iceRinkChecklistStatus = _vmStatus(
+      isLoading: iceRinkChecklistVM.isLoading,
+      error: iceRinkChecklistVM.error,
+      hasData: iceRinkChecklistVM.hasData,
+    );
+    final strChecklistStatus = _vmStatus(
+      isLoading: strChecklistVM.isLoading,
+      error: strChecklistVM.error,
+      hasData: strChecklistVM.hasData,
+    );
+    final roomingChecklistStatus = _vmStatus(
+      isLoading: roomingChecklistVM.isLoading,
+      error: roomingChecklistVM.error,
+      hasData: roomingChecklistVM.hasData,
+    );
+    final rodentDataVM = _rodentDataVM;
+    final rodentStatus = _vmStatus(
+      isLoading: rodentDataVM.isLoading,
+      error: rodentDataVM.error,
+      hasData: rodentDataVM.hasData,
     );
     return [
       SyncTaskView(
@@ -1463,6 +1792,193 @@ class _DashboardScreenState extends State<DashboardScreen> {
         unit: 'schedules',
       ),
       SyncTaskView(
+        label: 'Rooming Permits',
+        icon: Icons.night_shelter_outlined,
+        status: _vmStatus(
+          isLoading: roomingPermitVM.isLoading,
+          error: roomingPermitVM.error,
+          hasData: roomingPermitVM.hasData,
+        ),
+        // While paging, show how many have been downloaded so far.
+        count: roomingPermitVM.isLoading && roomingPermitVM.fetchedCount > 0
+            ? roomingPermitVM.fetchedCount
+            : roomingPermitVM.totalCount,
+        unit: 'permits',
+      ),
+      SyncTaskView(
+        label: 'Rooming Sections',
+        icon: Icons.view_agenda_outlined,
+        status: roomingChecklistStatus,
+        count: roomingChecklistVM.sectionCount,
+        unit: 'sections',
+      ),
+      SyncTaskView(
+        label: 'Rooming Inspection Items',
+        icon: Icons.checklist_rtl,
+        status: roomingChecklistStatus,
+        count: roomingChecklistVM.itemCount,
+        unit: 'items',
+      ),
+      SyncTaskView(
+        label: 'Rooming Schedules',
+        icon: Icons.event_note,
+        status: _vmStatus(
+          isLoading: roomingScheduleVM.isLoading,
+          error: roomingScheduleVM.error,
+          hasData: roomingScheduleVM.hasData,
+        ),
+        count: roomingScheduleVM.isLoading && roomingScheduleVM.fetchedCount > 0
+            ? roomingScheduleVM.fetchedCount
+            : roomingScheduleVM.totalCount,
+        unit: 'schedules',
+      ),
+      SyncTaskView(
+        label: 'Short Term Rental Permits',
+        icon: Icons.holiday_village_outlined,
+        status: _vmStatus(
+          isLoading: strPermitVM.isLoading,
+          error: strPermitVM.error,
+          hasData: strPermitVM.hasData,
+        ),
+        // While paging, show how many have been downloaded so far.
+        count: strPermitVM.isLoading && strPermitVM.fetchedCount > 0
+            ? strPermitVM.fetchedCount
+            : strPermitVM.totalCount,
+        unit: 'permits',
+      ),
+      SyncTaskView(
+        label: 'Short Term Rental Sections',
+        icon: Icons.view_agenda_outlined,
+        status: strChecklistStatus,
+        count: strChecklistVM.sectionCount,
+        unit: 'sections',
+      ),
+      SyncTaskView(
+        label: 'Short Term Rental Inspection Items',
+        icon: Icons.checklist_rtl,
+        status: strChecklistStatus,
+        count: strChecklistVM.itemCount,
+        unit: 'items',
+      ),
+      SyncTaskView(
+        label: 'Short Term Rental Schedules',
+        icon: Icons.event_note,
+        status: _vmStatus(
+          isLoading: strScheduleVM.isLoading,
+          error: strScheduleVM.error,
+          hasData: strScheduleVM.hasData,
+        ),
+        count: strScheduleVM.isLoading && strScheduleVM.fetchedCount > 0
+            ? strScheduleVM.fetchedCount
+            : strScheduleVM.totalCount,
+        unit: 'schedules',
+      ),
+      SyncTaskView(
+        label: 'Tanning Permits',
+        icon: Icons.wb_sunny_outlined,
+        status: _vmStatus(
+          isLoading: tanningPermitVM.isLoading,
+          error: tanningPermitVM.error,
+          hasData: tanningPermitVM.hasData,
+        ),
+        // While paging, show how many have been downloaded so far.
+        count: tanningPermitVM.isLoading && tanningPermitVM.fetchedCount > 0
+            ? tanningPermitVM.fetchedCount
+            : tanningPermitVM.totalCount,
+        unit: 'permits',
+      ),
+      SyncTaskView(
+        label: 'Tanning Inspection Items',
+        icon: Icons.checklist_rtl,
+        status: _vmStatus(
+          isLoading: tanningChecklistVM.isLoading,
+          error: tanningChecklistVM.error,
+          hasData: tanningChecklistVM.hasData,
+        ),
+        count: tanningChecklistVM.itemCount,
+        unit: 'items',
+      ),
+      SyncTaskView(
+        label: 'Tanning Schedules',
+        icon: Icons.event_note,
+        status: _vmStatus(
+          isLoading: tanningScheduleVM.isLoading,
+          error: tanningScheduleVM.error,
+          hasData: tanningScheduleVM.hasData,
+        ),
+        count: tanningScheduleVM.isLoading && tanningScheduleVM.fetchedCount > 0
+            ? tanningScheduleVM.fetchedCount
+            : tanningScheduleVM.totalCount,
+        unit: 'schedules',
+      ),
+      SyncTaskView(
+        label: 'Ice Rink Permits',
+        icon: Icons.ice_skating_outlined,
+        status: _vmStatus(
+          isLoading: iceRinkPermitVM.isLoading,
+          error: iceRinkPermitVM.error,
+          hasData: iceRinkPermitVM.hasData,
+        ),
+        // While paging, show how many have been downloaded so far.
+        count: iceRinkPermitVM.isLoading && iceRinkPermitVM.fetchedCount > 0
+            ? iceRinkPermitVM.fetchedCount
+            : iceRinkPermitVM.totalCount,
+        unit: 'permits',
+      ),
+      SyncTaskView(
+        label: 'Ice Rink Sections',
+        icon: Icons.view_agenda_outlined,
+        status: iceRinkChecklistStatus,
+        count: iceRinkChecklistVM.sectionCount,
+        unit: 'sections',
+      ),
+      SyncTaskView(
+        label: 'Ice Rink Inspection Items',
+        icon: Icons.checklist_rtl,
+        status: iceRinkChecklistStatus,
+        count: iceRinkChecklistVM.itemCount,
+        unit: 'items',
+      ),
+      SyncTaskView(
+        label: 'Rodent Complaints',
+        icon: Icons.pest_control_rodent_outlined,
+        status: rodentStatus,
+        count: rodentDataVM.complaintCount,
+        unit: 'complaints',
+      ),
+      SyncTaskView(
+        label: 'Rodent Schedules',
+        icon: Icons.event_note,
+        status: rodentStatus,
+        count: rodentDataVM.scheduleCount,
+        unit: 'schedules',
+      ),
+      SyncTaskView(
+        label: 'Rodent Sections',
+        icon: Icons.view_agenda_outlined,
+        status: rodentStatus,
+        count: rodentDataVM.sectionCount,
+        unit: 'sections',
+      ),
+      SyncTaskView(
+        label: 'Rodent Inspection Items',
+        icon: Icons.checklist_rtl,
+        status: rodentStatus,
+        count: rodentDataVM.itemCount,
+        unit: 'items',
+      ),
+      SyncTaskView(
+        label: 'Inspection Purposes',
+        icon: Icons.fact_check_outlined,
+        status: _vmStatus(
+          isLoading: _purposeVM.isLoading,
+          error: _purposeVM.error,
+          hasData: _purposeVM.hasData,
+        ),
+        count: _purposeVM.totalCount,
+        unit: 'purposes',
+      ),
+      SyncTaskView(
         label: 'Mobile Food Permits',
         icon: Icons.local_shipping_outlined,
         status: _permitStatus(permitVM),
@@ -1576,6 +2092,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _mentionsHousing(String cleaned) =>
       RegExp(r'\bhousing\b').hasMatch(cleaned);
 
+  /// "rooming" / "rooming house" said ("house" ≠ "housing").
+  bool _mentionsRooming(String cleaned) =>
+      RegExp(r'\brooming\b').hasMatch(cleaned);
+
+  /// "ice rink" / "skating rink" said.
+  bool _mentionsIceRink(String cleaned) =>
+      RegExp(r'\b(ice[ -]?rinks?|skating rinks?)\b').hasMatch(cleaned);
+
+  /// "tanning" / "tanning salon" said.
+  bool _mentionsTanning(String cleaned) =>
+      RegExp(r'\btanning\b').hasMatch(cleaned);
+
+  /// "short term rental" / "short-term" / "STR" said.
+  bool _mentionsStr(String cleaned) =>
+      RegExp(r'\b(short[ -]?term|str)\b').hasMatch(cleaned);
+
+  /// "rodent" / "rat" / "mice" said.
+  bool _mentionsRodent(String cleaned) =>
+      RegExp(r'\b(rodents?|rats?|mice|mouse)\b').hasMatch(cleaned);
+
   /// "temp food" / "temporary food" said (after [_cleanCommand]).
   bool _mentionsTempFood(String cleaned) => cleaned.contains('temp food');
 
@@ -1631,11 +2167,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
+    // 0.610) Ice Rink: "ice rink new", "ice rink incomplete",
+    //        "ice rink Example Ice Arena"
+    if (_mentionsIceRink(cleaned)) {
+      final iceRinkReply = _iceRinkCommand(cleaned);
+      if (iceRinkReply != null) return iceRinkReply;
+    }
+
+    // 0.611) Tanning: "tanning new", "tanning incomplete",
+    //        "tanning Bronze Ambition"
+    if (_mentionsTanning(cleaned)) {
+      final tanningReply = _tanningCommand(cleaned);
+      if (tanningReply != null) return tanningReply;
+    }
+
+    // 0.612) Short Term Rental: "short term rental new",
+    //        "short term rental incomplete", "short term rental 38 Kent Street"
+    if (_mentionsStr(cleaned)) {
+      final strReply = _strCommand(cleaned);
+      if (strReply != null) return strReply;
+    }
+
+    // 0.615) Rooming: "rooming new", "rooming incomplete",
+    //        "rooming Quincy Neighborhood Housing" (before Housing, so a
+    //        name with "Housing" in it stays Rooming)
+    if (_mentionsRooming(cleaned)) {
+      final roomingReply = _roomingCommand(cleaned);
+      if (roomingReply != null) return roomingReply;
+    }
+
     // 0.62) Vacancy: "vacancy new", "vacancy incomplete",
     //       "vacancy 54 Winter Street"
     if (_mentionsVacancy(cleaned)) {
       final vacancyReply = _vacancyCommand(cleaned);
       if (vacancyReply != null) return vacancyReply;
+    }
+
+    // 0.61) Rodent: "rodent new", "rodent incomplete"
+    if (_mentionsRodent(cleaned)) {
+      final rodentReply = _rodentCommand(cleaned);
+      if (rodentReply != null) return rodentReply;
     }
 
     // 0.62) Housing: "housing new", "housing incomplete",
@@ -1821,6 +2392,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           'hotel new, hotel incomplete, hotel schedules, '
           'vacancy new, vacancy incomplete, vacancy schedules, '
           'housing new, housing incomplete, housing schedules, '
+          'rooming new, rooming incomplete, rooming schedules, '
+          'short term rental new, short term rental incomplete, '
+          'short term rental schedules, '
+          'tanning new, tanning incomplete, tanning schedules, '
+          'ice rink new, ice rink incomplete, '
+          'rodent new, rodent incomplete, rodent schedules, '
           'mobile food schedules, or a business name, '
           'for example food Pizza Palace. '
           'Say submit my inspection to send an incomplete inspection to the '
@@ -1864,6 +2441,71 @@ class _DashboardScreenState extends State<DashboardScreen> {
         await _autoOpen(inspection, category: cmd.category);
 
         if (cmd.sub != null) {
+          // Ice Rink → New / Incomplete (no schedules)
+          if (_isIceRinkTarget(inspection, cmd.category, cmd.sub!)) {
+            final sub = cmd.sub!;
+            return VoiceReply(
+              _iceRinkSayFor(sub),
+              keepListening: false,
+              afterSpeak: () async {
+                await _stopDashboardVoice();
+                _openIceRinkFor(sub);
+              },
+            );
+          }
+
+          // Tanning → New / Incomplete / Schedule
+          if (_isTanningTarget(inspection, cmd.category, cmd.sub!)) {
+            final sub = cmd.sub!;
+            return VoiceReply(
+              _tanningSayFor(sub),
+              keepListening: false,
+              afterSpeak: () async {
+                await _stopDashboardVoice();
+                _openTanningFor(sub);
+              },
+            );
+          }
+
+          // Short Term Rental → New / Incomplete / Schedule
+          if (_isStrTarget(inspection, cmd.category, cmd.sub!)) {
+            final sub = cmd.sub!;
+            return VoiceReply(
+              _strSayFor(sub),
+              keepListening: false,
+              afterSpeak: () async {
+                await _stopDashboardVoice();
+                _openStrFor(sub);
+              },
+            );
+          }
+
+          // Rooming → New / Incomplete / Schedule
+          if (_isRoomingTarget(inspection, cmd.category, cmd.sub!)) {
+            final sub = cmd.sub!;
+            return VoiceReply(
+              _roomingSayFor(sub),
+              keepListening: false,
+              afterSpeak: () async {
+                await _stopDashboardVoice();
+                _openRoomingFor(sub);
+              },
+            );
+          }
+
+          // Rodent → New / Incomplete / Schedule
+          if (_isRodentTarget(inspection, cmd.category, cmd.sub!)) {
+            final sub = cmd.sub!;
+            return VoiceReply(
+              _rodentSayFor(sub),
+              keepListening: false,
+              afterSpeak: () async {
+                await _stopDashboardVoice();
+                _openRodentFor(sub);
+              },
+            );
+          }
+
           // Housing → New / Incomplete / Schedule
           if (_isHousingTarget(inspection, cmd.category, cmd.sub!)) {
             final sub = cmd.sub!;
@@ -2086,6 +2728,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (_awaitingScheduleChoice) {
       _awaitingScheduleChoice = false;
+      if (_mentionsRodent(cleaned)) {
+        return _scheduleReply(_ScheduleKind.rodent);
+      }
+      if (_mentionsTanning(cleaned)) {
+        return _scheduleReply(_ScheduleKind.tanning);
+      }
+      if (_mentionsStr(cleaned)) {
+        return _scheduleReply(_ScheduleKind.shortTermRental);
+      }
+      if (_mentionsRooming(cleaned)) {
+        return _scheduleReply(_ScheduleKind.rooming);
+      }
       if (_mentionsHousing(cleaned)) {
         return _scheduleReply(_ScheduleKind.housing);
       }
@@ -2117,6 +2771,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     if (!saysSchedule) return null;
+
+    if (_mentionsRodent(cleaned)) {
+      return _scheduleReply(_ScheduleKind.rodent);
+    }
+
+    if (_mentionsTanning(cleaned)) {
+      return _scheduleReply(_ScheduleKind.tanning);
+    }
+
+    if (_mentionsStr(cleaned)) {
+      return _scheduleReply(_ScheduleKind.shortTermRental);
+    }
+
+    if (_mentionsRooming(cleaned)) {
+      return _scheduleReply(_ScheduleKind.rooming);
+    }
 
     if (_mentionsHousing(cleaned)) {
       return _scheduleReply(_ScheduleKind.housing);
@@ -2155,7 +2825,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _awaitingScheduleChoice = true;
     return const VoiceReply(
         'Which schedules would you like, Food, Temporary Food, '
-        'Mobile Food, Tobacco, Pool, Camp, Hotel, Vacancy or Housing?');
+        'Mobile Food, Tobacco, Pool, Camp, Hotel, Vacancy, Housing, '
+        'Rooming, Short Term Rental, Tanning or Rodent?');
   }
 
   VoiceReply _scheduleReply(_ScheduleKind kind) {
@@ -2178,6 +2849,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
             : 'Opening your Vacancy inspection schedules. You have $n.',
         keepListening: false,
         afterSpeak: () async => _openVacancyScheduleList(),
+      );
+    }
+    if (kind == _ScheduleKind.rodent) {
+      final n = _rodentDataVM.scheduleCount;
+      return VoiceReply(
+        n == 0
+            ? 'Opening your Rodent inspection schedules.'
+            : 'Opening your Rodent inspection schedules. You have $n.',
+        keepListening: false,
+        afterSpeak: () async => _openRodentScheduleList(),
+      );
+    }
+    if (kind == _ScheduleKind.tanning) {
+      final n = _tanningScheduleVM.totalCount;
+      return VoiceReply(
+        n == 0
+            ? 'Opening your Tanning inspection schedules.'
+            : 'Opening your Tanning inspection schedules. You have $n.',
+        keepListening: false,
+        afterSpeak: () async => _openTanningScheduleList(),
+      );
+    }
+    if (kind == _ScheduleKind.shortTermRental) {
+      final n = _strScheduleVM.totalCount;
+      return VoiceReply(
+        n == 0
+            ? 'Opening your Short Term Rental inspection schedules.'
+            : 'Opening your Short Term Rental inspection schedules. '
+                'You have $n.',
+        keepListening: false,
+        afterSpeak: () async => _openStrScheduleList(),
+      );
+    }
+    if (kind == _ScheduleKind.rooming) {
+      final n = _roomingScheduleVM.totalCount;
+      return VoiceReply(
+        n == 0
+            ? 'Opening your Rooming House inspection schedules.'
+            : 'Opening your Rooming House inspection schedules. You have $n.',
+        keepListening: false,
+        afterSpeak: () async => _openRoomingScheduleList(),
       );
     }
     if (kind == _ScheduleKind.housing) {
@@ -2253,7 +2965,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     r'\b(?:inspections?|permits?|incomplete|pdf|submit|log ?out|dashboard|'
     r'checklist|questions? \d|items? \d|operation types?|inspectors?|'
     r'schedules?|'
-    r'mobile food|temp(?:orary)? food|tobacco|camps?|hotels?|motels?|vacanc(?:y|ies)|housing|my (?:business|report|form)|out of compliance|'
+    r'mobile food|temp(?:orary)? food|tobacco|camps?|hotels?|motels?|vacanc(?:y|ies)|housing|rooming|short[ -]?term|rentals?|tanning|ice[ -]?rinks?|rodents?|my (?:business|report|form)|out of compliance|'
     r'not observed|not applicable|corrected on site|repeat items?|'
     r'how many items)\b',
     caseSensitive: false,
@@ -2290,6 +3002,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _matchByName(words, _vacancyPermits, _vacancyName, allowPartial: false)
             .isNotEmpty ||
         _matchByName(words, _housingPermits, _housingName, allowPartial: false)
+            .isNotEmpty ||
+        _matchByName(words, _roomingPermits, _roomingName, allowPartial: false)
+            .isNotEmpty ||
+        _matchByName(words, _strPermits, _strName, allowPartial: false)
+            .isNotEmpty ||
+        _matchByName(words, _tanningPermits, _tanningName,
+                allowPartial: false)
+            .isNotEmpty ||
+        _matchByName(words, _iceRinkPermits, _iceRinkName,
+                allowPartial: false)
             .isNotEmpty;
   }
 
@@ -2665,6 +3387,240 @@ class _DashboardScreenState extends State<DashboardScreen> {
         'Opening Vacancy permits. Pick a property, or tell me its address.',
         keepListening: false,
         afterSpeak: () async => _openVacancyPermitList(),
+      );
+    }
+    return null;
+  }
+
+  /// "rodent incomplete" / "rodent new". Rodent has no permit list:
+  /// New opens the inspection form directly (complaint picked there).
+  /// Returns null for just "rodent" so the menu parser can open the menu.
+  VoiceReply? _rodentCommand(String cleaned) {
+    if (cleaned.contains('incomplete')) {
+      return VoiceReply(
+        'Opening your incomplete Rodent inspections.',
+        keepListening: false,
+        afterSpeak: () async => _openRodentIncompleteList(),
+      );
+    }
+    if (RegExp(r'\b(new|start|inspection)\b').hasMatch(cleaned)) {
+      return VoiceReply(
+        'Starting a new Rodent inspection. Choose the complaint number, '
+        'or untick With Complaint.',
+        keepListening: false,
+        afterSpeak: () async => _openRodentNew(),
+      );
+    }
+    return null;
+  }
+
+  /// Spoken name of an Ice Rink permit: the rink name (else the street).
+  String _iceRinkName(IceRinkPermitModel p) => p.title;
+
+  /// "ice rink incomplete" / "ice rink <rink or owner>" / "ice rink new".
+  /// Returns null for just "ice rink" so the menu parser can open the menu.
+  VoiceReply? _iceRinkCommand(String cleaned) {
+    if (cleaned.contains('incomplete')) {
+      return VoiceReply(
+        'Opening your incomplete Ice Rink inspections.',
+        keepListening: false,
+        afterSpeak: () async => _openIceRinkIncompleteList(),
+      );
+    }
+
+    final byName = _matchByName(cleaned, _iceRinkPermits, _iceRinkName,
+        allowPartial: true);
+    final matches = byName.isNotEmpty
+        ? byName
+        : _matchByName(cleaned, _iceRinkPermits, (p) => p.nameOfOwner ?? '',
+            allowPartial: true);
+    if (matches.length == 1) {
+      final p = matches.first;
+      final name = _iceRinkName(p);
+      final no = p.permitNumber ?? '';
+      return VoiceReply(
+        'Opening Ice Rink $name${no.isEmpty ? '' : ', permit $no'}. '
+        'Tap Start New Inspection to begin.',
+        keepListening: false,
+        afterSpeak: () async =>
+            _openIceRinkPermitList(query: name, permitId: p.id),
+      );
+    }
+    if (matches.isNotEmpty) {
+      final spoken = _spokenName(cleaned);
+      return VoiceReply(
+        'I found ${matches.length} Ice Rink permits matching $spoken. '
+        'Showing them now.',
+        keepListening: false,
+        afterSpeak: () async => _openIceRinkPermitList(query: spoken),
+      );
+    }
+
+    if (RegExp(r'\b(new|permits?|inspection)\b').hasMatch(cleaned)) {
+      return VoiceReply(
+        'Opening Ice Rink permits. Pick a rink, or tell me its name.',
+        keepListening: false,
+        afterSpeak: () async => _openIceRinkPermitList(),
+      );
+    }
+    return null;
+  }
+
+  /// Spoken name of a Tanning permit: the establishment (else the address).
+  String _tanningName(TanningPermitModel p) => p.title;
+
+  /// "tanning incomplete" / "tanning <establishment or owner>" /
+  /// "tanning new". Returns null for just "tanning" so the menu parser can
+  /// open the menu.
+  VoiceReply? _tanningCommand(String cleaned) {
+    if (cleaned.contains('incomplete')) {
+      return VoiceReply(
+        'Opening your incomplete Tanning inspections.',
+        keepListening: false,
+        afterSpeak: () async => _openTanningIncompleteList(),
+      );
+    }
+
+    final byName = _matchByName(cleaned, _tanningPermits, _tanningName,
+        allowPartial: true);
+    final matches = byName.isNotEmpty
+        ? byName
+        : _matchByName(cleaned, _tanningPermits, (p) => p.ownerName ?? '',
+            allowPartial: true);
+    if (matches.length == 1) {
+      final p = matches.first;
+      final name = _tanningName(p);
+      final no = p.permitNumber ?? '';
+      return VoiceReply(
+        'Opening Tanning $name${no.isEmpty ? '' : ', permit $no'}. '
+        'Tap Start New Inspection to begin.',
+        keepListening: false,
+        afterSpeak: () async =>
+            _openTanningPermitList(query: name, permitId: p.id),
+      );
+    }
+    if (matches.isNotEmpty) {
+      final spoken = _spokenName(cleaned);
+      return VoiceReply(
+        'I found ${matches.length} Tanning permits matching $spoken. '
+        'Showing them now.',
+        keepListening: false,
+        afterSpeak: () async => _openTanningPermitList(query: spoken),
+      );
+    }
+
+    if (RegExp(r'\b(new|permits?|inspection)\b').hasMatch(cleaned)) {
+      return VoiceReply(
+        'Opening Tanning permits. Pick an establishment, or tell me its name.',
+        keepListening: false,
+        afterSpeak: () async => _openTanningPermitList(),
+      );
+    }
+    return null;
+  }
+
+  /// Spoken name of a Short Term Rental permit: the rental address
+  /// (else the owner).
+  String _strName(ShortTermRentalPermitModel p) => p.title;
+
+  /// "short term rental incomplete" / "short term rental <address or owner>"
+  /// / "short term rental new". Returns null for just "short term rental"
+  /// so the menu parser can open the menu.
+  VoiceReply? _strCommand(String cleaned) {
+    if (cleaned.contains('incomplete')) {
+      return VoiceReply(
+        'Opening your incomplete Short Term Rental inspections.',
+        keepListening: false,
+        afterSpeak: () async => _openStrIncompleteList(),
+      );
+    }
+
+    final byAddress =
+        _matchByName(cleaned, _strPermits, _strName, allowPartial: true);
+    final matches = byAddress.isNotEmpty
+        ? byAddress
+        : _matchByName(cleaned, _strPermits, (p) => p.ownerName ?? '',
+            allowPartial: true);
+    if (matches.length == 1) {
+      final p = matches.first;
+      final name = _strName(p);
+      final no = p.permitNumber ?? '';
+      return VoiceReply(
+        'Opening Short Term Rental $name${no.isEmpty ? '' : ', permit $no'}. '
+        'Tap Start New Inspection to begin.',
+        keepListening: false,
+        afterSpeak: () async => _openStrPermitList(query: name, permitId: p.id),
+      );
+    }
+    if (matches.isNotEmpty) {
+      final spoken = _spokenName(cleaned);
+      return VoiceReply(
+        'I found ${matches.length} Short Term Rental permits matching '
+        '$spoken. Showing them now.',
+        keepListening: false,
+        afterSpeak: () async => _openStrPermitList(query: spoken),
+      );
+    }
+
+    if (RegExp(r'\b(new|permits?|inspection)\b').hasMatch(cleaned)) {
+      return VoiceReply(
+        'Opening Short Term Rental permits. Pick a property, '
+        'or tell me its address.',
+        keepListening: false,
+        afterSpeak: () async => _openStrPermitList(),
+      );
+    }
+    return null;
+  }
+
+  /// Spoken name of a Rooming permit: the establishment (else the address).
+  String _roomingName(RoomingPermitModel p) => p.title;
+
+  /// "rooming incomplete" / "rooming <name or address>" / "rooming new".
+  /// Returns null for just "rooming" so the menu parser can open the menu.
+  VoiceReply? _roomingCommand(String cleaned) {
+    if (cleaned.contains('incomplete')) {
+      return VoiceReply(
+        'Opening your incomplete Rooming House inspections.',
+        keepListening: false,
+        afterSpeak: () async => _openRoomingIncompleteList(),
+      );
+    }
+
+    final byName = _matchByName(
+        cleaned, _roomingPermits, _roomingName, allowPartial: true);
+    final matches = byName.isNotEmpty
+        ? byName
+        : _matchByName(cleaned, _roomingPermits,
+            (p) => p.businessAddress ?? '', allowPartial: true);
+    if (matches.length == 1) {
+      final p = matches.first;
+      final name = _roomingName(p);
+      final no = p.permitNumber ?? '';
+      return VoiceReply(
+        'Opening Rooming House $name${no.isEmpty ? '' : ', permit $no'}. '
+        'Tap Start New Inspection to begin.',
+        keepListening: false,
+        afterSpeak: () async =>
+            _openRoomingPermitList(query: name, permitId: p.id),
+      );
+    }
+    if (matches.isNotEmpty) {
+      final spoken = _spokenName(cleaned);
+      return VoiceReply(
+        'I found ${matches.length} Rooming House permits matching $spoken. '
+        'Showing them now.',
+        keepListening: false,
+        afterSpeak: () async => _openRoomingPermitList(query: spoken),
+      );
+    }
+
+    if (RegExp(r'\b(new|permits?|inspection)\b').hasMatch(cleaned)) {
+      return VoiceReply(
+        'Opening Rooming House permits. Pick an establishment, '
+        'or tell me its name.',
+        keepListening: false,
+        afterSpeak: () async => _openRoomingPermitList(),
       );
     }
     return null;
@@ -3279,6 +4235,211 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return 'Opening Housing permits. Pick a property, or tell me its address.';
   }
 
+  /// The "Ice Rink" menu ("Ice Rink", "Skating Rink" …).
+  bool _isIceRinkMenu(String icon, String title) =>
+      icon == 'ice_rink' ||
+      RegExp(r'\b(ice[ -]?rinks?|skating rinks?)\b')
+          .hasMatch(title.toLowerCase());
+
+  /// True when the tapped / spoken item belongs to Ice Rink: the item
+  /// itself, its category, or (no category) its inspection.
+  bool _isIceRinkTarget(
+    InspectionMenu inspection,
+    MenuCategory? category,
+    MenuSubCategory sub,
+  ) =>
+      _isIceRinkMenu(sub.icon, sub.title) ||
+      (category != null
+          ? _isIceRinkMenu(category.icon, category.title)
+          : _isIceRinkMenu(inspection.icon, inspection.title));
+
+  /// Ice Rink → Incomplete / New. Ice Rink has no schedules, so a
+  /// "Schedule" item opens the permit list.
+  void _openIceRinkFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      _openIceRinkIncompleteList();
+    } else {
+      _openIceRinkPermitList();
+    }
+  }
+
+  /// What the AI Guide says before [_openIceRinkFor].
+  String _iceRinkSayFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      return 'Opening your incomplete Ice Rink inspections.';
+    }
+    if (_isSchedule(sub)) {
+      return 'Ice Rink has no schedules. Opening Ice Rink permits.';
+    }
+    return 'Opening Ice Rink permits. Pick a rink, or tell me its name.';
+  }
+
+  /// The "Tanning" menu ("Tanning", "Tanning Facility" …).
+  bool _isTanningMenu(String icon, String title) =>
+      icon == 'tanning' || RegExp(r'\btanning\b').hasMatch(title.toLowerCase());
+
+  /// True when the tapped / spoken item belongs to Tanning: the item
+  /// itself, its category, or (no category) its inspection.
+  bool _isTanningTarget(
+    InspectionMenu inspection,
+    MenuCategory? category,
+    MenuSubCategory sub,
+  ) =>
+      _isTanningMenu(sub.icon, sub.title) ||
+      (category != null
+          ? _isTanningMenu(category.icon, category.title)
+          : _isTanningMenu(inspection.icon, inspection.title));
+
+  /// Tanning → Incomplete / Schedule / New (else = permit list).
+  void _openTanningFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      _openTanningIncompleteList();
+    } else if (_isSchedule(sub)) {
+      _openTanningScheduleList();
+    } else {
+      _openTanningPermitList();
+    }
+  }
+
+  /// What the AI Guide says before [_openTanningFor].
+  String _tanningSayFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      return 'Opening your incomplete Tanning inspections.';
+    }
+    if (_isSchedule(sub)) {
+      return 'Opening your Tanning inspection schedules.';
+    }
+    return 'Opening Tanning permits. Pick an establishment, '
+        'or tell me its name.';
+  }
+
+  /// The "Short Term Rental" menu.
+  bool _isStrMenu(String icon, String title) =>
+      icon == 'short_term_rental' ||
+      RegExp(r'\bshort[ -]?term\b').hasMatch(title.toLowerCase());
+
+  /// True when the tapped / spoken item belongs to Short Term Rental: the
+  /// item itself, its category, or (no category) its inspection.
+  bool _isStrTarget(
+    InspectionMenu inspection,
+    MenuCategory? category,
+    MenuSubCategory sub,
+  ) =>
+      _isStrMenu(sub.icon, sub.title) ||
+      (category != null
+          ? _isStrMenu(category.icon, category.title)
+          : _isStrMenu(inspection.icon, inspection.title));
+
+  /// Short Term Rental → Incomplete / Schedule / New (else = permit list).
+  void _openStrFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      _openStrIncompleteList();
+    } else if (_isSchedule(sub)) {
+      _openStrScheduleList();
+    } else {
+      _openStrPermitList();
+    }
+  }
+
+  /// What the AI Guide says before [_openStrFor].
+  String _strSayFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      return 'Opening your incomplete Short Term Rental inspections.';
+    }
+    if (_isSchedule(sub)) {
+      return 'Opening your Short Term Rental inspection schedules.';
+    }
+    return 'Opening Short Term Rental permits. Pick a property, '
+        'or tell me its address.';
+  }
+
+  /// The "Rooming" menu ("Rooming", "Rooming House" …).
+  bool _isRoomingMenu(String icon, String title) =>
+      icon == 'rooming' ||
+      RegExp(r'\brooming\b').hasMatch(title.toLowerCase());
+
+  /// True when the tapped / spoken item belongs to Rooming: the item itself,
+  /// its category, or (no category) its inspection.
+  bool _isRoomingTarget(
+    InspectionMenu inspection,
+    MenuCategory? category,
+    MenuSubCategory sub,
+  ) =>
+      _isRoomingMenu(sub.icon, sub.title) ||
+      (category != null
+          ? _isRoomingMenu(category.icon, category.title)
+          : _isRoomingMenu(inspection.icon, inspection.title));
+
+  /// Rooming → Incomplete / Schedule / New (anything else = permit list).
+  void _openRoomingFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      _openRoomingIncompleteList();
+    } else if (_isSchedule(sub)) {
+      _openRoomingScheduleList();
+    } else {
+      _openRoomingPermitList();
+    }
+  }
+
+  /// What the AI Guide says before [_openRoomingFor].
+  String _roomingSayFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      return 'Opening your incomplete Rooming House inspections.';
+    }
+    if (_isSchedule(sub)) {
+      return 'Opening your Rooming House inspection schedules.';
+    }
+    return 'Opening Rooming House permits. Pick an establishment, '
+        'or tell me its name.';
+  }
+
+  /// The "Rodent" menu ("Rodent", "Rodent Control" …).
+  bool _isRodentMenu(String icon, String title) =>
+      icon == 'rodent' ||
+      RegExp(r'\b(rodents?|rats?|pest)\b').hasMatch(title.toLowerCase());
+
+  /// True when the tapped / spoken item belongs to Rodent: the item itself,
+  /// its category, or (no category) its inspection.
+  bool _isRodentTarget(
+    InspectionMenu inspection,
+    MenuCategory? category,
+    MenuSubCategory sub,
+  ) =>
+      _isRodentMenu(sub.icon, sub.title) ||
+      (category != null
+          ? _isRodentMenu(category.icon, category.title)
+          : _isRodentMenu(inspection.icon, inspection.title));
+
+  /// Rodent → Incomplete / Schedule / New (anything else = new inspection).
+  void _openRodentFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      _openRodentIncompleteList();
+    } else if (_isSchedule(sub)) {
+      _openRodentScheduleList();
+    } else {
+      _openRodentNew();
+    }
+  }
+
+  /// What the AI Guide says before [_openRodentFor].
+  String _rodentSayFor(MenuSubCategory sub) {
+    final t = sub.title.toLowerCase();
+    if (sub.icon == 'incomplete' || t.contains('incomplete')) {
+      return 'Opening your incomplete Rodent inspections.';
+    }
+    if (_isSchedule(sub)) return 'Opening your Rodent inspection schedules.';
+    return 'Starting a new Rodent inspection.';
+  }
+
   /// The "Hotel" menu ("Hotel", "Hotel / Motel", "Lodging" …).
   bool _isHotelMenu(String icon, String title) =>
       icon == 'hotel' ||
@@ -3323,6 +4484,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     InspectionMenu inspection,
     MenuCategory? category,
   ) {
+    if (category != null
+        ? _isTanningMenu(category.icon, category.title)
+        : _isTanningMenu(inspection.icon, inspection.title)) {
+      return _ScheduleKind.tanning;
+    }
+    if (category != null
+        ? _isStrMenu(category.icon, category.title)
+        : _isStrMenu(inspection.icon, inspection.title)) {
+      return _ScheduleKind.shortTermRental;
+    }
+    if (category != null
+        ? _isRoomingMenu(category.icon, category.title)
+        : _isRoomingMenu(inspection.icon, inspection.title)) {
+      return _ScheduleKind.rooming;
+    }
+    if (category != null
+        ? _isRodentMenu(category.icon, category.title)
+        : _isRodentMenu(inspection.icon, inspection.title)) {
+      return _ScheduleKind.rodent;
+    }
     if (category != null
         ? _isHousingMenu(category.icon, category.title)
         : _isHousingMenu(inspection.icon, inspection.title)) {
@@ -3370,6 +4551,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _openVacancyScheduleList();
       case _ScheduleKind.housing:
         _openHousingScheduleList();
+      case _ScheduleKind.rooming:
+        _openRoomingScheduleList();
+      case _ScheduleKind.shortTermRental:
+        _openStrScheduleList();
+      case _ScheduleKind.tanning:
+        _openTanningScheduleList();
+      case _ScheduleKind.rodent:
+        _openRodentScheduleList();
     }
   }
 
@@ -3709,6 +4898,339 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
     );
+  }
+
+  // ---------------- Rooming ----------------
+
+  /// Saved Rooming inspections (RoomingInspection table, logged-in user).
+  Future<void> _openRoomingIncompleteList({String? query}) async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RoomingIncompleteListScreen(initialQuery: query),
+      ),
+    );
+  }
+
+  /// Rooming permits (already synced, shared ViewModel).
+  /// "Start New Inspection" there opens the Rooming inspection form
+  /// (Establishment → Inspection Form → Final Submit → Email).
+  /// [scheduleId] only applies to [permitId] (opened from a schedule).
+  Future<void> _openRoomingPermitList({
+    String? query,
+    int? permitId,
+    int? scheduleId,
+  }) async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    final roomingPermitVM = _roomingPermitVM;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RoomingPermitListScreen(
+          viewModel: roomingPermitVM,
+          initialQuery: query,
+          highlightPermitId: permitId,
+          onPermitTap: (p) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => RoomingDetailsScreen(
+                mode: RoomingEntryMode.newInspection,
+                permit: p,
+                permitId: p.id,
+                // only for the schedule's own permit → "schedule_id"
+                scheduleId: (scheduleId != null && p.id == permitId)
+                    ? scheduleId
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Rooming schedules (already synced, shared ViewModel).
+  /// Tapping a schedule opens the Rooming permit list on that establishment.
+  Future<void> _openRoomingScheduleList() async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    final roomingScheduleVM = _roomingScheduleVM;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RoomingInspectionScheduleScreen(
+          viewModel: roomingScheduleVM,
+          onScheduleTap: (s) {
+            final id = s.permitId;
+            final permit = id == null ? null : _roomingPermitVM.byId(id);
+            _openRoomingPermitList(
+              query: s.establishmentName ??
+                  (permit == null ? null : _roomingName(permit)),
+              permitId: id,
+              scheduleId: s.id, // → "schedule_id"
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ---------------- Ice Rink ----------------
+
+  /// Saved Ice Rink inspections (IceRinkInspection table).
+  Future<void> _openIceRinkIncompleteList({String? query}) async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => IceRinkIncompleteListScreen(initialQuery: query),
+      ),
+    );
+  }
+
+  /// Ice Rink permits (already synced, shared ViewModel).
+  /// "Start New Inspection" there opens the inspection form
+  /// (Establishment → Air Test → Inspection → Final Submit → Email).
+  Future<void> _openIceRinkPermitList({String? query, int? permitId}) async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    final iceRinkPermitVM = _iceRinkPermitVM;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => IceRinkPermitListScreen(
+          viewModel: iceRinkPermitVM,
+          initialQuery: query,
+          highlightPermitId: permitId,
+          onPermitTap: (p) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => IceRinkDetailsScreen(
+                mode: IceRinkEntryMode.newInspection,
+                permit: p,
+                permitId: p.id,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------- Tanning ----------------
+
+  /// Saved Tanning inspections (TanningInspection table).
+  Future<void> _openTanningIncompleteList({String? query}) async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TanningIncompleteListScreen(initialQuery: query),
+      ),
+    );
+  }
+
+  /// Tanning permits (already synced, shared ViewModel).
+  /// "Start New Inspection" there opens the inspection form
+  /// (Establishment → Inspection Form → Final Submit → Email).
+  /// [scheduleId] only applies to [permitId] (opened from a schedule).
+  Future<void> _openTanningPermitList({
+    String? query,
+    int? permitId,
+    int? scheduleId,
+  }) async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    final tanningPermitVM = _tanningPermitVM;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TanningPermitListScreen(
+          viewModel: tanningPermitVM,
+          initialQuery: query,
+          highlightPermitId: permitId,
+          onPermitTap: (p) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => TanningDetailsScreen(
+                mode: TanningEntryMode.newInspection,
+                permit: p,
+                permitId: p.id,
+                // only for the schedule's own permit → "schedule_id"
+                scheduleId: (scheduleId != null && p.id == permitId)
+                    ? scheduleId
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Tanning schedules (already synced, shared ViewModel).
+  /// Tapping a schedule opens the permit list on that establishment.
+  Future<void> _openTanningScheduleList() async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    final tanningScheduleVM = _tanningScheduleVM;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TanningInspectionScheduleScreen(
+          viewModel: tanningScheduleVM,
+          onScheduleTap: (s) {
+            final id = s.permitId;
+            final permit = id == null ? null : _tanningPermitVM.byId(id);
+            _openTanningPermitList(
+              query: s.establishmentName ??
+                  (permit == null ? null : _tanningName(permit)),
+              permitId: id,
+              scheduleId: s.id, // → "schedule_id"
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ---------------- Short Term Rental ----------------
+
+  /// Saved Short Term Rental inspections (ShortTermRentalInspection table).
+  Future<void> _openStrIncompleteList({String? query}) async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            ShortTermRentalIncompleteListScreen(initialQuery: query),
+      ),
+    );
+  }
+
+  /// Short Term Rental permits (already synced, shared ViewModel).
+  /// "Start New Inspection" there opens the inspection form
+  /// (Establishment → Inspection Form → Final Submit → Email).
+  /// [scheduleId] only applies to [permitId] (opened from a schedule).
+  Future<void> _openStrPermitList({
+    String? query,
+    int? permitId,
+    int? scheduleId,
+  }) async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    final strPermitVM = _strPermitVM;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ShortTermRentalPermitListScreen(
+          viewModel: strPermitVM,
+          initialQuery: query,
+          highlightPermitId: permitId,
+          onPermitTap: (p) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ShortTermRentalDetailsScreen(
+                mode: ShortTermRentalEntryMode.newInspection,
+                permit: p,
+                permitId: p.id,
+                // only for the schedule's own permit → "schedule_id"
+                scheduleId: (scheduleId != null && p.id == permitId)
+                    ? scheduleId
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Short Term Rental schedules (already synced, shared ViewModel).
+  /// Tapping a schedule opens the permit list on that property.
+  Future<void> _openStrScheduleList() async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    final strScheduleVM = _strScheduleVM;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ShortTermRentalInspectionScheduleScreen(
+          viewModel: strScheduleVM,
+          onScheduleTap: (s) {
+            final id = s.permitId;
+            final permit = id == null ? null : _strPermitVM.byId(id);
+            _openStrPermitList(
+              query: s.rentalAddress ??
+                  (permit == null ? null : _strName(permit)),
+              permitId: id,
+              scheduleId: s.id, // → "schedule_id"
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ---------------- Rodent ----------------
+
+  /// Rodent → New: no permit list, the inspection form opens directly
+  /// (Establishment tab: With Complaint + Complainant Number).
+  Future<void> _openRodentNew() async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const RodentDetailsScreen()),
+    );
+    if (mounted) await _rodentDataVM.loadLocal();
+  }
+
+  /// Saved Rodent inspections (RodentInspection table, logged-in user).
+  Future<void> _openRodentIncompleteList({String? query}) async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RodentIncompleteListScreen(initialQuery: query),
+      ),
+    );
+  }
+
+  /// Rodent schedules (rodent/schedule-list). Tapping one opens the
+  /// details screen filled from its complaint, with its schedule_id.
+  Future<void> _openRodentScheduleList() async {
+    if (!mounted) return;
+    await _stopDashboardVoice();
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const RodentInspectionScheduleScreen(),
+      ),
+    );
+    // The list can download again (pull to refresh) → refresh the counts.
+    if (mounted) await _rodentDataVM.loadLocal();
   }
 
   // ---------------- Hotel ----------------
@@ -4132,6 +5654,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
               trailing: Text('${_housingScheduleVM.totalCount}'),
               onTap: () => Navigator.pop(ctx, _ScheduleKind.housing),
             ),
+            ListTile(
+              leading: Icon(_icon('rooming')),
+              title: const Text('Rooming House Schedules'),
+              trailing: Text('${_roomingScheduleVM.totalCount}'),
+              onTap: () => Navigator.pop(ctx, _ScheduleKind.rooming),
+            ),
+            ListTile(
+              leading: Icon(_icon('short_term_rental')),
+              title: const Text('Short Term Rental Schedules'),
+              trailing: Text('${_strScheduleVM.totalCount}'),
+              onTap: () => Navigator.pop(ctx, _ScheduleKind.shortTermRental),
+            ),
+            ListTile(
+              leading: Icon(_icon('tanning')),
+              title: const Text('Tanning Schedules'),
+              trailing: Text('${_tanningScheduleVM.totalCount}'),
+              onTap: () => Navigator.pop(ctx, _ScheduleKind.tanning),
+            ),
+            ListTile(
+              leading: Icon(_icon('rodent')),
+              title: const Text('Rodent Schedules'),
+              trailing: Text('${_rodentDataVM.scheduleCount}'),
+              onTap: () => Navigator.pop(ctx, _ScheduleKind.rodent),
+            ),
             const SizedBox(height: 8),
           ],
          ),
@@ -4204,6 +5750,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
   ) {
     debugPrint('➡️ inspection: ${inspection.id}, '
         'category: ${category?.id}, sub: ${sub.id}, mode: ${widget.mode.name}');
+
+    // Ice Rink → New / Incomplete (no schedules)
+    if (_isIceRinkTarget(inspection, category, sub)) {
+      _openIceRinkFor(sub);
+      return;
+    }
+
+    // Tanning → New / Incomplete / Schedule
+    if (_isTanningTarget(inspection, category, sub)) {
+      _openTanningFor(sub);
+      return;
+    }
+
+    // Short Term Rental → New / Incomplete / Schedule
+    if (_isStrTarget(inspection, category, sub)) {
+      _openStrFor(sub);
+      return;
+    }
+
+    // Rooming → New / Incomplete / Schedule
+    // (before Housing / Vacancy: "Rooming House" ≠ "Housing")
+    if (_isRoomingTarget(inspection, category, sub)) {
+      _openRoomingFor(sub);
+      return;
+    }
+
+    // Rodent → New / Incomplete / Schedule
+    if (_isRodentTarget(inspection, category, sub)) {
+      _openRodentFor(sub);
+      return;
+    }
 
     // Vacancy → New / Incomplete / Schedule
     if (_isVacancyTarget(inspection, category, sub)) {
@@ -4452,6 +6029,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     _housingPermitVM,
                     _housingChecklistVM,
                     _housingScheduleVM,
+                    _roomingPermitVM,
+                    _roomingChecklistVM,
+                    _roomingScheduleVM,
+                    _strPermitVM,
+                    _strChecklistVM,
+                    _strScheduleVM,
+                    _tanningPermitVM,
+                    _tanningChecklistVM,
+                    _tanningScheduleVM,
+                    _iceRinkPermitVM,
+                    _iceRinkChecklistVM,
+                    _rodentDataVM,
+                    _purposeVM,
                   ]),
                   builder: (context, _) => SmartSyncLoader(
                     tasks: _syncTasks(permitVM, checklistVM, inspectorVM,

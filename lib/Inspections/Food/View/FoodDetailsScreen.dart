@@ -44,6 +44,9 @@ import 'package:quincy/Inspections/MobileFood/Model/MobileFoodTemperatureSubmitM
 import 'package:quincy/Inspections/MobileFood/Submit/Model/MobileFoodInspectionItemsModel.dart';
 import 'package:quincy/Inspections/MobileFood/Submit/Model/mobileFoodInspectionModel.dart';
 
+import 'package:quincy/InspectionPurpose/Model/InspectionPurposeModel.dart';
+import 'package:quincy/InspectionPurpose/View/InspectionPurposeDropdown.dart';
+import 'package:quincy/InspectionPurpose/ViewModel/InspectionPurposeViewModel.dart';
 import 'package:quincy/Inspector/Model/InspectorModel.dart';
 import 'package:quincy/Inspector/ViewModel/InspectorViewModel.dart';
 import 'package:quincy/Login/ViewModel/LoginViewModel.dart';
@@ -142,25 +145,6 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
     'Final Submit',
     'Email',
   ];
-
-  // TODO: match these with the web form's Purpose of Inspection options.
-  static const List<String> _kPurposes = [
-    'Routine',
-    'Re-inspection',
-    'Complaint',
-    'Pre-operational',
-    'Follow-up',
-    'Other',
-  ];
-
-  static const Map<String, int> _kPurposeIds = {
-    'Routine': 1,
-    'Re-inspection': 2,
-    'Complaint': 3,
-    'Pre-operational': 4,
-    'Follow-up': 5,
-    'Other': 6,
-  };
 
   final _establishmentFormKey = GlobalKey<FormState>();
   final ScrollController _stepScrollCtrl = ScrollController();
@@ -261,7 +245,12 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   // ---- Final Submit (step 4) ----
   DateTime? _reinspectionDate;
   final _reinspectionDateCtrl = TextEditingController();
+  /// Purpose of Inspection (GET /food/inspection-purpose, saved in the
+  /// inspection_purposes table). The Final table keeps the NAME (so old
+  /// inspections still load); the id is sent to the API.
   String? _purpose;
+  int? _purposeId;
+  List<InspectionPurposeModel> _purposes = [];
   int? _operationTypeId;
   List<MobileFoodOperationTypeModel> _operationTypes = [];
   final _discussionCtrl = TextEditingController();
@@ -414,6 +403,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
 
     // ---- Inspection Form: Section → Parts → Items from the database ----
     _checklist = await _loadChecklist();
+    _numberItems();
     _expandFirstPart();
 
     // ---- Saved answers (results, comments, photos) of this inspection ----
@@ -699,9 +689,9 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
     if (_reinspectionDate != null) {
       _reinspectionDateCtrl.text = _formatDate(_reinspectionDate!);
     }
-    if (f.purpose != null && _kPurposes.contains(f.purpose)) {
-      _purpose = f.purpose;
-    }
+    final savedPurpose = (f.purpose ?? '').trim();
+    _purpose = savedPurpose.isEmpty ? null : savedPurpose;
+    _purposeId = findInspectionPurpose(_purposes, name: _purpose)?.id;
     // Only keep the id if it is still in the dropdown list
     _operationTypeId = _operationTypes.any((t) => t.id == f.operationTypeId)
         ? f.operationTypeId
@@ -1674,8 +1664,37 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   Map<int, _ItemAnswer>? _voiceUndo;
   List<int> _voiceUndoNumbers = [];
 
-  int? _serialOf(FoodItemModel i) =>
-      int.tryParse('${i.serialNumber}'.replaceAll(RegExp(r'[^0-9]'), ''));
+  /// The serial number from the API (null when missing or 0).
+  int? _serialOf(FoodItemModel i) {
+    final n =
+        int.tryParse('${i.serialNumber}'.replaceAll(RegExp(r'[^0-9]'), ''));
+    return (n == null || n <= 0) ? null : n;
+  }
+
+  /// itemId → number shown on screen / used by voice / printed on the PDF.
+  final Map<int, int> _itemNumbers = {};
+
+  /// Numbers every item in checklist order. Items with a real serial keep
+  /// it; items without one (serial_number 0, e.g. "Additional Requirements
+  /// listed in 105 CMR 590.011") continue after the highest number so far:
+  /// … 55, 56, 57, 58 instead of 0, 0.
+  void _numberItems() {
+    _itemNumbers.clear();
+    var last = 0;
+    for (final s in _checklist) {
+      for (final p in s.parts) {
+        for (final item in p.items) {
+          final serial = _serialOf(item);
+          final n = serial ?? last + 1;
+          _itemNumbers[item.id] = n;
+          if (n > last) last = n;
+        }
+      }
+    }
+  }
+
+  /// Number of an item (see [_numberItems]).
+  int _itemNo(FoodItemModel i) => _itemNumbers[i.id] ?? (_serialOf(i) ?? 0);
 
   /// What the parser needs to understand "all", "remaining", "this section"
   /// and digits the speech engine glued together ("12345678").
@@ -1686,8 +1705,8 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
     for (var s = 0; s < _checklist.length; s++) {
       for (final p in _checklist[s].parts) {
         for (final item in p.items) {
-          final n = _serialOf(item);
-          if (n == null) continue;
+          final n = _itemNo(item);
+          if (n <= 0) continue;
           all.add(n);
           if (_answers[item.id]?.result != null) answered.add(n);
           if (s == _sectionIndex) section.add(n);
@@ -1758,7 +1777,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
       final parts = _checklist[s].parts;
       for (var p = 0; p < parts.length; p++) {
         for (final item in parts[p].items) {
-          if (_serialOf(item) == number) {
+          if (_itemNo(item) == number) {
             return (section: s, partIndex: p, part: parts[p], item: item);
           }
         }
@@ -2002,8 +2021,8 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
     for (final s in _checklist) {
       for (final p in s.parts) {
         for (final item in p.items) {
-          final n = _serialOf(item);
-          if (n == null) continue;
+          final n = _itemNo(item);
+          if (n <= 0) continue;
           total++;
           final r = _answers[item.id]?.result;
           if (r == null) {
@@ -2463,7 +2482,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: '${item.serialNumber}. ',
+                    text: '${_itemNo(item)}. ',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   TextSpan(text: item.name),
@@ -3267,6 +3286,17 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
   }
 
   /// Builds the API body from the DB rows.
+  /// inspection_purpose_id for /food/inspection: the selected purpose, else
+  /// the saved name looked up in the synced list (null when none chosen).
+  Future<int?> _purposeIdForApi(String? savedName) async {
+    if (_purposeId != null && _purposeId! > 0) return _purposeId;
+    if (_purposes.isEmpty) {
+      _purposes =
+          await InspectionPurposeViewModel.loadFor(InspectionPurposeModule.food);
+    }
+    return findInspectionPurpose(_purposes, name: savedName ?? _purpose)?.id;
+  }
+
   /// Signatures: DB path → compressed PNG → base64.
   Future<MobileFoodInspectionRequest> _buildSubmitRequest(
     FoodInspectionModel inspection,
@@ -3290,7 +3320,7 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
           f.reinspectionDate == null ? '' : _apiDate(f.reinspectionDate!),
       timeIn: _apiTime(inspection.timeIn),
       timeOut: _apiTime(inspection.timeOut),
-      purposeId: f.purpose == null ? null : _kPurposeIds[f.purpose],
+      purposeId: await _purposeIdForApi(f.purpose),
       operationTypeId: f.operationTypeId,
       personInCharge: pic,
       otherInformation: f.otherInformation,
@@ -3372,19 +3402,25 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
       const SizedBox(height: 14),
       const _FieldLabel(label: 'Purpose of Inspection'),
       const SizedBox(height: 6),
-      DropdownButtonFormField<String>(
-        value: _purpose,
-        isExpanded: true,
-        icon: const Icon(Icons.keyboard_arrow_down, color: _kPrimary),
+      InspectionPurposeDropdown(
+        module: InspectionPurposeModule.food,
+        value: _purposeId,
+        savedName: _purpose,
         decoration: _inputDecoration(hint: 'Select purpose'),
-        items: _kPurposes
-            .map((p) => DropdownMenuItem(
-                  value: p,
-                  child: Text(p, style: const TextStyle(fontSize: 14)),
-                ))
-            .toList(),
-        onChanged: (v) {
-          setState(() => _purpose = v);
+        onLoaded: (list) {
+          _purposes = list;
+          // Old inspections saved only the name → find its id.
+          final match =
+              findInspectionPurpose(list, id: _purposeId, name: _purpose);
+          if (match != null && match.id != _purposeId && mounted) {
+            setState(() => _purposeId = match.id);
+          }
+        },
+        onChanged: (p) {
+          setState(() {
+            _purposeId = p?.id;
+            _purpose = p?.name;
+          });
           _saveFinal();
         },
       ),
@@ -3643,7 +3679,9 @@ class _FoodDetailsScreenState extends State<FoodDetailsScreen> {
                   MobileFoodSectionPartModel.fromJson(p.part.toJson()),
                   [
                     for (final i in p.items)
-                      MobileFoodItemModel.fromJson(i.toJson()),
+                      // same number as on screen (57, 58 … not 0)
+                      MobileFoodItemModel.fromJson(
+                          {...i.toJson(), 'serial_number': _itemNo(i)}),
                   ],
                 ),
             ],

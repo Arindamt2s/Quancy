@@ -70,6 +70,7 @@ import 'package:quincy/Inspections/MobileFood/Model/MobileFoodPermitModel.dart';
 import 'package:quincy/Inspections/MobileFood/Model/MobileFoodSectionModel.dart';
 import 'package:quincy/Inspections/MobileFood/Model/MobileFoodTemperatureModel.dart';
 import 'package:quincy/Inspections/MobileFood/Schedule/Model/MobileFoodInspectionscheduleModel.dart';
+import 'package:quincy/InspectionPurpose/Model/InspectionPurposeModel.dart';
 import 'package:quincy/Inspector/Model/InspectorModel.dart';
 import 'package:quincy/Login/Model/LoginModel.dart';
 import 'package:sqflite/sqflite.dart';
@@ -151,7 +152,9 @@ class DBManager {
   // v35: Ice Rink – ice_rink_permits, ice_rink_sections, ice_rink_items,
   //      IceRinkInspection (Establishment + Air Test + Final Submit),
   //      IceRinkInspectionAnswer (per item; no schedules)
-  static const int _dbVersion = 35;
+  // v36: inspection_purposes (GET /<type>/inspection-purpose, one list per
+  //      inspection type) + IceRinkInspection.purpose_id
+  static const int _dbVersion = 36;
 
   static const String tableUser = 'users';
   static const String tableAuth = 'auth_session';
@@ -166,6 +169,10 @@ class DBManager {
       'mobile_food_operation_types';
   static const String tableMobileFoodFinal = 'MobileFoodInspectionFinal';
   static const String tableInspector = 'inspectors';
+
+  /// Purpose of Inspection lists of every inspection type
+  /// (module = InspectionPurposeModule.key).
+  static const String tableInspectionPurpose = 'inspection_purposes';
   static const String tableMobileFoodSchedule =
       'mobile_food_inspection_schedules';
   static const String tableFoodPermit = 'food_permits';
@@ -436,6 +443,7 @@ class DBManager {
     await _createShortTermRentalTables(db);
     await _createTanningTables(db);
     await _createIceRinkTables(db);
+    await _createInspectionPurposeTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -568,6 +576,11 @@ class DBManager {
     }
     if (oldVersion < 35) {
       await _createIceRinkTables(db);
+    }
+    if (oldVersion < 36) {
+      await _createInspectionPurposeTable(db);
+      await _addColumnIfMissing(
+          db, tableIceRinkInspection, 'purpose_id', 'INTEGER');
     }
   }
 
@@ -1612,6 +1625,7 @@ class DBManager {
         ceiling_height TEXT,
         air_samples_json TEXT,
         reinspection_date TEXT,
+        purpose_id INTEGER,
         final_comment TEXT,
         inspector_sign_path TEXT,
         inspector_sign_date TEXT,
@@ -2532,6 +2546,21 @@ class DBManager {
     ''');
   }
 
+  /// Purpose of Inspection lists (one per inspection type).
+  Future<void> _createInspectionPurposeTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableInspectionPurpose (
+        module TEXT NOT NULL,
+        id INTEGER NOT NULL,
+        name TEXT,
+        display_order INTEGER,
+        status INTEGER DEFAULT 1,
+        sort_order INTEGER,
+        PRIMARY KEY (module, id)
+      )
+    ''');
+  }
+
   /// Inspectors from GET /inspector (same column names as the API).
   Future<void> _createInspectorTable(DatabaseExecutor db) async {
     await db.execute('''
@@ -3056,6 +3085,63 @@ class DBManager {
     return rows.map(MobileFoodOperationTypeModel.fromJson).toList();
   }
 
+  // ---------- Inspection purposes (Purpose of Inspection dropdowns) ----------
+
+  /// Replaces the saved list of one inspection type (API order kept).
+  Future<void> saveInspectionPurposes(
+    InspectionPurposeModule module,
+    List<InspectionPurposeModel> list,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(tableInspectionPurpose,
+          where: 'module = ?', whereArgs: [module.key]);
+      final batch = txn.batch();
+      for (var i = 0; i < list.length; i++) {
+        batch.insert(tableInspectionPurpose, list[i].toDb(module, i),
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  /// Active purposes of one inspection type, in API order.
+  Future<List<InspectionPurposeModel>> getInspectionPurposes(
+      InspectionPurposeModule module) async {
+    final db = await database;
+    final rows = await db.query(
+      tableInspectionPurpose,
+      where: 'module = ? AND IFNULL(status, 1) != 0',
+      whereArgs: [module.key],
+      orderBy: 'sort_order ASC, id ASC',
+    );
+    return rows.map(InspectionPurposeModel.fromDb).toList();
+  }
+
+  /// Every saved list (Dashboard sync row).
+  Future<Map<InspectionPurposeModule, List<InspectionPurposeModel>>>
+      getAllInspectionPurposes() async {
+    final out = <InspectionPurposeModule, List<InspectionPurposeModel>>{};
+    for (final m in InspectionPurposeModule.values) {
+      final list = await getInspectionPurposes(m);
+      if (list.isNotEmpty) out[m] = list;
+    }
+    return out;
+  }
+
+  /// Name of a purpose (for PDFs); null when not saved.
+  Future<String?> getInspectionPurposeName(
+      InspectionPurposeModule module, int? id) async {
+    if (id == null || id <= 0) return null;
+    final db = await database;
+    final rows = await db.query(tableInspectionPurpose,
+        columns: ['name'],
+        where: 'module = ? AND id = ?',
+        whereArgs: [module.key, id],
+        limit: 1);
+    return rows.isEmpty ? null : rows.first['name']?.toString();
+  }
+
   // ---------- Inspectors ----------
 
   /// Replaces the local list with the latest one from GET /inspector
@@ -3505,77 +3591,137 @@ class DBManager {
     return rows.map(FoodItemModel.fromJson).toList();
   }
 
-  /// Sections → Parts → Items in ONE JOIN query (active rows only).
+  /// Food status: "Active" / "active" / 1 / "1" / "" → active.
+  /// Only an explicit "Inactive" / 0 / "0" or a deleted_at hides a row.
+  static bool _foodRowActive(Map<String, Object?> r) {
+    final s = '${r['status'] ?? ''}'.trim().toLowerCase();
+    final deleted = '${r['deleted_at'] ?? ''}'.trim();
+    final inactive = s == 'inactive' || s == '0' || s == 'false';
+    return !inactive && (deleted.isEmpty || deleted == 'null');
+  }
+
+  static int _foodNum(Object? v, [int fallback = 999999]) =>
+      v is int ? v : int.tryParse('${v ?? ''}'.replaceAll(RegExp(r'[^0-9]'), '')) ?? fallback;
+
+  /// Sections → Parts → Items (active rows only).
+  ///
+  /// Built in Dart (not with INNER JOINs) so NO active item is silently
+  /// dropped: an item whose sub-category is missing goes to an "Other"
+  /// sub-category of its section (or of the last section), and a
+  /// sub-category whose section is missing goes to the last section.
+  /// Items are ordered by serial number inside each sub-category.
   Future<List<FoodChecklistSectionNode>> getFoodChecklistTree() async {
     final db = await database;
-    final rows = await db.rawQuery('''
-      SELECT
-        s.id AS s_id, s.name AS s_name, s.points AS s_points, s.status AS s_status,
-        p.id AS p_id, p.food_section_id AS p_section_id, p.name AS p_name,
-        p.status AS p_status, p.display_order AS p_display_order,
-        i.id AS i_id, i.serial_number AS i_serial,
-        i.food_section_part_id AS i_part_id, i.name AS i_name,
-        i.point AS i_point, i.status AS i_status
-      FROM $tableFoodSection s
-      INNER JOIN $tableFoodSectionPart p ON p.food_section_id = s.id
-      INNER JOIN $tableFoodItem i        ON i.food_section_part_id = p.id
-      WHERE LOWER(IFNULL(s.status, 'active')) = 'active' AND IFNULL(s.deleted_at, '') = ''
-        AND LOWER(IFNULL(p.status, 'active')) = 'active' AND IFNULL(p.deleted_at, '') = ''
-        AND LOWER(IFNULL(i.status, 'active')) = 'active' AND IFNULL(i.deleted_at, '') = ''
-      ORDER BY
-        s.id ASC,
-        CASE WHEN IFNULL(p.display_order, '') = '' THEN 999999
-             ELSE CAST(p.display_order AS INTEGER) END ASC,
-        p.id ASC,
-        i.serial_number ASC,
-        i.id ASC
-    ''');
+    final sRows = await db.query(tableFoodSection, orderBy: 'id ASC');
+    final pRows = await db.query(tableFoodSectionPart);
+    final iRows = await db.query(tableFoodItem);
 
+    // ---- sections ----
     final sections = <int, FoodChecklistSectionNode>{};
-    final parts = <int, FoodChecklistPartNode>{};
-
-    for (final r in rows) {
-      final sId = r['s_id'] as int;
-      final pId = r['p_id'] as int;
-
-      final sectionNode = sections.putIfAbsent(
-        sId,
-        () => FoodChecklistSectionNode(
-          FoodSectionModel.fromJson({
-            'id': sId,
-            'name': r['s_name'],
-            'points': r['s_points'],
-            'status': r['s_status'],
-          }),
-          [],
-        ),
+    for (final r in sRows.where(_foodRowActive)) {
+      final id = _foodNum(r['id'], 0);
+      sections[id] = FoodChecklistSectionNode(
+        FoodSectionModel.fromJson(Map<String, dynamic>.from(r)),
+        [],
       );
+    }
 
-      final partNode = parts.putIfAbsent(pId, () {
-        final node = FoodChecklistPartNode(
+    // ---- sub-categories (display_order, then id) ----
+    final activeParts = pRows.where(_foodRowActive).toList()
+      ..sort((a, b) {
+        final c = _foodNum(a['display_order'])
+            .compareTo(_foodNum(b['display_order']));
+        return c != 0 ? c : _foodNum(a['id'], 0).compareTo(_foodNum(b['id'], 0));
+      });
+    final inactivePartIds = {
+      for (final r in pRows.where((r) => !_foodRowActive(r))) _foodNum(r['id'], 0),
+    };
+
+    // Sections may arrive empty from the API → create one to hold orphans.
+    FoodChecklistSectionNode lastSection() {
+      if (sections.isEmpty) {
+        sections[0] = FoodChecklistSectionNode(
+          FoodSectionModel.fromJson(
+              {'id': 0, 'name': 'Other', 'points': '', 'status': 'Active'}),
+          [],
+        );
+      }
+      return sections.values.last;
+    }
+
+    final parts = <int, FoodChecklistPartNode>{};
+    for (final r in activeParts) {
+      final id = _foodNum(r['id'], 0);
+      final node = FoodChecklistPartNode(
+        FoodSectionPartModel.fromJson(Map<String, dynamic>.from(r)),
+        [],
+      );
+      parts[id] = node;
+      final sec = sections[_foodNum(r['food_section_id'], -1)];
+      if (sec != null) {
+        sec.parts.add(node);
+      } else {
+        debugPrint('⚠️ Food part $id: section ${r['food_section_id']} '
+            'not found → shown in the last section');
+        lastSection().parts.add(node);
+      }
+    }
+
+    // ---- items (serial number order) ----
+    final activeItems = iRows.where(_foodRowActive).toList()
+      ..sort((a, b) {
+        final c = _foodNum(a['serial_number'])
+            .compareTo(_foodNum(b['serial_number']));
+        return c != 0 ? c : _foodNum(a['id'], 0).compareTo(_foodNum(b['id'], 0));
+      });
+
+    FoodChecklistPartNode? otherPart;
+    var skippedInactivePart = 0;
+    var orphans = 0;
+    for (final r in activeItems) {
+      final partId = _foodNum(r['food_section_part_id'], -1);
+      final item = FoodItemModel.fromJson(Map<String, dynamic>.from(r));
+      final part = parts[partId];
+      if (part != null) {
+        part.items.add(item);
+        continue;
+      }
+      if (inactivePartIds.contains(partId)) {
+        skippedInactivePart++; // its sub-category is switched off
+        continue;
+      }
+      // Sub-category missing → "Other" at the end, so the item still shows.
+      orphans++;
+      if (otherPart == null) {
+        otherPart = FoodChecklistPartNode(
           FoodSectionPartModel.fromJson({
-            'id': pId,
-            'food_section_id': r['p_section_id'],
-            'name': r['p_name'],
-            'status': r['p_status'],
-            'display_order': r['p_display_order'],
+            'id': -1,
+            'food_section_id': lastSection().section.id,
+            'name': 'Other',
+            'status': 'Active',
+            'display_order': '999999',
           }),
           [],
         );
-        sectionNode.parts.add(node);
-        return node;
-      });
-
-      partNode.items.add(FoodItemModel.fromJson({
-        'id': r['i_id'],
-        'serial_number': r['i_serial'],
-        'food_section_part_id': r['i_part_id'],
-        'name': r['i_name'],
-        'point': r['i_point'],
-        'status': r['i_status'],
-      }));
+        lastSection().parts.add(otherPart);
+      }
+      otherPart.items.add(item);
     }
-    return sections.values.toList();
+
+    // Drop empty sub-categories / sections (nothing to answer there).
+    for (final s in sections.values) {
+      s.parts.removeWhere((p) => p.items.isEmpty);
+    }
+    final result =
+        sections.values.where((s) => s.parts.isNotEmpty).toList();
+
+    final shown = result.fold<int>(
+        0, (n, s) => n + s.parts.fold<int>(0, (m, p) => m + p.items.length));
+    debugPrint('📋 Food checklist: ${iRows.length} items saved, '
+        '${activeItems.length} active, $shown shown'
+        '${orphans > 0 ? ', $orphans without a sub-category → "Other"' : ''}'
+        '${skippedInactivePart > 0 ? ', $skippedInactivePart in inactive sub-categories (hidden)' : ''}.');
+    return result;
   }
 
   // ---------- Food: inspections (Establishment tab) ----------
@@ -7300,6 +7446,7 @@ class DBManager {
   Future<void> saveIceRinkFinalSubmit(
     String inspectionId, {
     required String reinspectionDate,
+    int? purposeId,
     required String finalComment,
     required String? inspectorSignPath,
     required String inspectorSignDate,
@@ -7309,6 +7456,7 @@ class DBManager {
   }) =>
       _updateIceRinkInspection(inspectionId, {
         'reinspection_date': reinspectionDate,
+        if (purposeId != null) 'purpose_id': purposeId,
         'final_comment': finalComment,
         'inspector_sign_path': inspectorSignPath,
         'inspector_sign_date': inspectorSignDate,

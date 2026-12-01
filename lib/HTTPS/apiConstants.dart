@@ -141,7 +141,22 @@ class URLConstants {
   static const String iceRinkSectionItemList = "/ice-rink/items-list";
   static const String iceRinkInspection = "/ice-rink/inspection";
   static const String iceRinkItemListSubmit = "/ice-rink/inspection-item";
+  /// Purpose
+   static const String foodInspectionPurpose = "/food/inspection-purposes";
+   static const String mobileFoodInspectionPurpose= "/mobile-food/inspection-purposes";
+   static const String tempFoodInspectionPurpose= "/temp-food/inspection-purposes";
+   static const String tobaccoInspectionPurpose= "/tobacco/inspection-purposes";
+   
   
+   static const String bodyArtNursingInspectionPurpose= "/body-art-nursing/inspection-purposes";
+   static const String bodyArtBuildingInspectionPurpose= "/body-art/inspection-purposes";
+   static const String hotelInspectionPurpose= "/hotel/inspection-purposes";
+   static const String roomingInspectionPurpose= "/rooming/inspection-purposes";
+   static const String shortTermRentalInspectionPurpose= "/short-term-rental/inspection-purposes";
+   static const String tanningInspectionPurpose= "/tanning/inspection-purposes";
+   
+
+///api/tanning/inspection-purposes
 }
 
 

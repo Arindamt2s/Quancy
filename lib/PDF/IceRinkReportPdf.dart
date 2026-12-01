@@ -8,6 +8,7 @@ import 'package:quincy/Inspections/IceRink/Model/IceRinkAnswerModel.dart';
 import 'package:quincy/Inspections/IceRink/Model/IceRinkChecklistModels.dart';
 import 'package:quincy/Inspections/IceRink/Model/IceRinkInspectionModel.dart';
 
+
 /// Everything printed on the Ice Rink report.
 class IceRinkReportData {
   final String inspectionDate; // MM-dd-yyyy

@@ -59,6 +59,9 @@ class _TobaccoDetailsScreenState extends State<TobaccoDetailsScreen> {
   VoiceAssistantViewModel? _voiceVM;
   late final TobaccoVoiceCommands _voice;
 
+  /// Submit is running (bottom bar shows a spinner, buttons disabled).
+  bool _submitting = false;
+
   static const _steps = [
     'Establishment',
     'Inspection Form',
@@ -140,11 +143,19 @@ class _TobaccoDetailsScreenState extends State<TobaccoDetailsScreen> {
   }
 
   Future<void> _submit() async {
-    await _vm.flush();
-    final msg = await _vm.submit();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-    if (_vm.inspection?.isCompleted ?? false) Navigator.of(context).maybePop();
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await _vm.flush();
+      final msg = await _vm.submit();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      if (_vm.inspection?.isCompleted ?? false) {
+        Navigator.of(context).maybePop();
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   // ------------------------------------------------------------------ UI
@@ -224,6 +235,13 @@ class _TobaccoDetailsScreenState extends State<TobaccoDetailsScreen> {
             ),
         ],
       ),
+      // Back / Next / Submit – same buttons and colours as the Food screens.
+      bottomNavigationBar: ListenableBuilder(
+        listenable: _vm,
+        builder: (_, __) => (_vm.loading || _vm.inspection == null)
+            ? const SizedBox.shrink()
+            : _buildBottomBar(),
+      ),
       body: Stack(
         children: [
           ListenableBuilder(
@@ -285,13 +303,104 @@ class _TobaccoDetailsScreenState extends State<TobaccoDetailsScreen> {
       ),
     );
   }
+
+  // ------------------------------------------------------------ Bottom bar
+
+  /// Same design as the Food / Mobile Food / Temp Food bottom bar:
+  /// outlined "Back" + blue "Next: …" / "Submit" button.
+  Widget _buildBottomBar() {
+    final step = _vm.step;
+    final isFirst = step == 0;
+    final isFinal = step == _steps.indexOf('Final Submit'); // index 2
+    final isLast = step == _steps.length - 1; // Email: PDF tab has its tools
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(
+            children: [
+              if (!isFirst)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _submitting ? null : () => _goToTab(step - 1),
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Back'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _kStepPrimary,
+                      side: const BorderSide(color: _kStepPrimary),
+                      minimumSize: const Size.fromHeight(50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              if (!isFirst && !isLast) const SizedBox(width: 12),
+              if (!isLast)
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _submitting
+                        ? null
+                        : (isFinal ? _submit : () => _goToTab(step + 1)),
+                    icon: _submitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : Icon(isFinal
+                            ? Icons.check_circle_outline
+                            : Icons.arrow_forward),
+                    label: Text(_submitting
+                        ? 'Submitting...'
+                        : (isFinal ? 'Submit' : 'Next: ${_steps[step + 1]}')),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _kStepPrimary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: _kStepPrimary.withOpacity(0.6),
+                      disabledForegroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(50),
+                      textStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-/// Pill tabs exactly like the Food inspection:
+// Step header colours – same as the Food / Mobile Food / Temp Food screens.
+const _kStepPrimary = Color(0xFF1565C0);
+const _kStepPrimaryLight = Color(0xFF1E88E5);
+const _kStepInactive = Color(0xFFDCEAFB);
+
+/// Step tabs exactly like the Food inspection:
 /// 1 Establishment · 2 Inspection Form · 3 Final Submit · 4 Email.
-/// Current tab dark blue; others light blue with a white number circle;
-/// done tabs show a blue check circle. Email shows the PDF below.
-class _StepHeader extends StatelessWidget {
+/// Current tab dark blue with a white number circle; other tabs light blue;
+/// done tabs show a blue check circle. Scrolls so the current tab is visible.
+class _StepHeader extends StatefulWidget {
   const _StepHeader({
     required this.titles,
     required this.current,
@@ -307,76 +416,111 @@ class _StepHeader extends StatelessWidget {
   final bool Function(int step) isDone;
 
   @override
-  Widget build(BuildContext context) {
-    final tabs = titles;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-      padding: const EdgeInsets.all(6),
-      color: Colors.white,
-      width: double.infinity,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (var i = 0; i < tabs.length; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
-              _tab(i, tabs[i]),
-            ],
-          ],
-        ),
-      ),
+  State<_StepHeader> createState() => _StepHeaderState();
+}
+
+class _StepHeaderState extends State<_StepHeader> {
+  final ScrollController _ctrl = ScrollController();
+
+  @override
+  void didUpdateWidget(covariant _StepHeader old) {
+    super.didUpdateWidget(old);
+    if (old.current != widget.current) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo());
+    }
+  }
+
+  /// Keeps the current tab in view (same as Food's _scrollStepIntoView).
+  void _scrollTo() {
+    if (!mounted || !_ctrl.hasClients || widget.titles.length < 2) return;
+    final max = _ctrl.position.maxScrollExtent;
+    final target = (max / (widget.titles.length - 1)) * widget.current;
+    _ctrl.animateTo(
+      target.clamp(0.0, max),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
     );
   }
 
-  Widget _tab(int i, String title) {
-    final active = i == current;
-    final done = isDone(i);
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
 
-    Widget badge;
-    if (done) {
-      badge = Container(
-        width: 20,
-        height: 20,
-        decoration: const BoxDecoration(
-            shape: BoxShape.circle, color: TbColors.stepDone),
-        child: const Icon(Icons.check, size: 13, color: Colors.white),
-      );
-    } else {
-      badge = Container(
-        width: 20,
-        height: 20,
-        alignment: Alignment.center,
-        decoration:
-            const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-        child: Text('${i + 1}',
-            style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: TbColors.brand)),
-      );
-    }
+  @override
+  Widget build(BuildContext context) {
+    final titles = widget.titles;
+    return Container(
+      color: Colors.white,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: SingleChildScrollView(
+        controller: _ctrl,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: List.generate(titles.length, (i) {
+            final isActive = i == widget.current;
+            final isDone = !isActive && widget.isDone(i);
 
-    return Material(
-      color: active ? TbColors.brand : TbColors.brandSoft,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        // Every tab is tappable; leaving Establishment validates it first.
-        onTap: () => onTap(i),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 7, 14, 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              badge,
-              const SizedBox(width: 8),
-              Text(title,
-                  style: TextStyle(
-                      color: active ? Colors.white : TbColors.brand,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600)),
-            ],
-          ),
+            return Padding(
+              padding: EdgeInsets.only(right: i == titles.length - 1 ? 0 : 8),
+              child: Material(
+                color: isActive ? _kStepPrimary : _kStepInactive,
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  // Every tab is tappable; leaving Establishment validates it.
+                  onTap: () => widget.onTap(i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    constraints: const BoxConstraints(minWidth: 150),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 26,
+                          height: 26,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isActive
+                                ? Colors.white
+                                : (isDone ? _kStepPrimaryLight : Colors.white),
+                          ),
+                          child: isDone
+                              ? const Icon(Icons.check,
+                                  size: 16, color: Colors.white)
+                              : Text(
+                                  '${i + 1}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: isActive
+                                        ? _kStepPrimary
+                                        : _kStepPrimaryLight,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          titles[i],
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight:
+                                isActive ? FontWeight.w700 : FontWeight.w600,
+                            color: isActive ? Colors.white : _kStepPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
         ),
       ),
     );

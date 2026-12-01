@@ -19,8 +19,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _passwordController = TextEditingController();
 
   bool _isPasswordVisible = false;
-  String kAppVersion = '1.0.0';
-  String kAppDate = '11/18/2026';
+  String kAppVersion = '1.0.1';
+  String kAppDate = '12/01/2026';
 
   @override
   void dispose() {
